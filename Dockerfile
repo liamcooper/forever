@@ -43,9 +43,9 @@ COPY package.json package-lock.json ./
 RUN npm ci
 
 # Build everything: proto -> wasm + client bundle -> embed -> static server.
-# Vite reads VITE_* at build time: the Armory importer is offered only when this is set (see ui/sim/constants/other.ts).
-ARG VITE_ARMORY_API_URL=
-ENV VITE_ARMORY_API_URL=${VITE_ARMORY_API_URL}
+# vite.config.mts bakes ARMORY_API_URL into the client: the Armory importer is offered only when this is set.
+ARG ARMORY_API_URL=
+ENV ARMORY_API_URL=${ARMORY_API_URL}
 
 COPY . .
 RUN make wowsimforever
