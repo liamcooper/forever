@@ -6,6 +6,7 @@ import { Rogue } from '@sim/player/classes/rogue';
 import { Warrior } from '@sim/player/classes/warrior';
 import { PlayerSpecs } from '@sim/player/specs/index';
 import { ActionMetrics, type SimResult, type SimResultFilter } from '@sim/proto/sim_result';
+import { percentOf, sum } from '@sim/utils/math';
 import { DANGER_TEXT } from '@ui-kit/utils/colors';
 
 import { resultMetricCategories, type ResultMetrics } from './sim_results';
@@ -47,11 +48,21 @@ const column = (
 	unit: options.unit,
 });
 
-/** The out-of-mana column is a single-player, mana-using-class call the detailed-results rows make and the sidebar does not. */
+type RaidPlayer = ReturnType<SimResult['getRaidIndexedPlayers']>[number];
+
+const usesMana = (player: RaidPlayer): boolean => !!player.spec && !NO_MANA_CLASSES.some(klass => PlayerSpecs.getPlayerClass(player.spec!) === klass);
+
+// A raid's out-of-mana column follows its healers, since a healer is the one whose mana decides the healing.
+const isManaHealer = (player: RaidPlayer): boolean => !!player.spec?.isHealingSpec && usesMana(player);
+
+/**
+ * The out-of-mana column is a call the detailed-results rows make for one mana-using player, and the sidebar makes for a raid
+ * only when it holds a mana-using healer.
+ */
 export const showsOutOfMana = (simResult: SimResult, filter?: SimResultFilter): boolean => {
 	const players = simResult.getRaidIndexedPlayers(filter);
 
-	return players.length === 1 && !!players[0].spec && !NO_MANA_CLASSES.some(klass => PlayerSpecs.getPlayerClass(players[0].spec!) === klass);
+	return players.length === 1 ? usesMana(players[0]) : players.some(isManaHealer);
 };
 
 export const toplineResultMetrics = (simResult: SimResult, filter?: SimResultFilter, options: ToplineMetricsOptions = {}): ResultMetric[] => {
@@ -75,13 +86,26 @@ export const toplineResultMetrics = (simResult: SimResult, filter?: SimResultFil
 		: targetIndex === null
 			? column('hps', playerMetrics.hps.avg, { stdev: playerMetrics.hps.stdev })
 			: column('hps', filteredMetric?.hps ?? 0);
-	if (isHealer && hpsColumn) resultColumns.push(hpsColumn);
+	if (isHealer && hpsColumn) {
+		resultColumns.push(hpsColumn);
+		// Healing per second over the encounter's length, overhealing included, as the HPS is.
+		resultColumns.push(column('totalHealing', hpsColumn.average * simResult.encounterMetrics.durationSeconds));
+
+		// The share of the healing above that restored nothing, over the whole encounter or the selected target.
+		const healingActions = targetIndex === null ? playerMetrics.getHealingActions() : filteredActions;
+		const healing = sum(healingActions.map(action => action.healing));
+		if (healing > 0) {
+			const overhealing = sum(healingActions.map(action => action.overhealing));
+			resultColumns.push(column('overheal', percentOf(overhealing, healing), { unit: 'percentage' }));
+		}
+	}
 
 	if (targetIndex === null) {
 		const { chanceOfDeath, dps: dpsMetrics, tps: tpsMetrics, dtps: dtpsMetrics, tmi: tmiMetrics } = playerMetrics;
 
 		resultColumns.push(column('dps', dpsMetrics.avg, { stdev: dpsMetrics.stdev }));
-		resultColumns.push(column('tps', tpsMetrics.avg, { stdev: tpsMetrics.stdev }));
+		// A healer's threat is not what it is judged on, so its topline leaves TPS out.
+		if (!isHealer) resultColumns.push(column('tps', tpsMetrics.avg, { stdev: tpsMetrics.stdev }));
 		resultColumns.push(column('apm', playerMetrics.actionsPerMinute(filter)));
 		resultColumns.push(column('dtps', dtpsMetrics.avg, { stdev: dtpsMetrics.stdev }));
 
@@ -95,7 +119,7 @@ export const toplineResultMetrics = (simResult: SimResult, filter?: SimResultFil
 		if (filteredMetric) {
 			const { dps, tps } = filteredMetric;
 			resultColumns.push(column('dps', dps));
-			resultColumns.push(column('tps', tps));
+			if (!isHealer) resultColumns.push(column('tps', tps));
 			resultColumns.push(column('apm', playerMetrics.actionsPerMinute(filter)));
 		}
 
@@ -117,8 +141,10 @@ export const toplineResultMetrics = (simResult: SimResult, filter?: SimResultFil
 		if (!isHealer && hpsColumn) resultColumns.push(hpsColumn);
 	}
 
-	if (showOutOfMana) {
-		const secondsOOM = players[0].secondsOomAvg;
+	// A raid shows its worst mana-using healer, the one who runs out first.
+	const oomPlayers = players.length === 1 ? players : players.filter(isManaHealer);
+	if (showOutOfMana && oomPlayers.length) {
+		const secondsOOM = Math.max(...oomPlayers.map(player => player.secondsOomAvg));
 		const percentOOM = secondsOOM / simResult.encounterMetrics.durationSeconds;
 		const dangerLevel = percentOOM < 0.01 ? 'safe' : percentOOM < 0.05 ? 'warning' : 'danger';
 

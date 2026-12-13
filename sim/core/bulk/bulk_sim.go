@@ -127,7 +127,7 @@ func runBulkRanking(request *proto.BulkSimRequest, candidates []BulkSimCandidate
 		return bulkSimLaneRequest(request, candidates[lane-1].Gear, seed)
 	}
 
-	ranking := newBulkRanking(int32(len(candidates)), topResults, request.BaseRequest.SimOptions)
+	ranking := newBulkRankingFor(request, int32(len(candidates)), topResults)
 	var onProgress func(rounds.Progress)
 	if progress != nil {
 		onProgress = func(p rounds.Progress) {

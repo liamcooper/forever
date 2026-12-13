@@ -83,6 +83,8 @@ export default defineSpec<Spec.SpecHolyPaladin>({
 		gear: [Presets.GEAR_DEFAULT],
 		// Preset builds that the user can quickly select.
 		builds: [Presets.HolyTestingBuild],
+		// Preset encounters: the scenarios the bulk tab ranks gear for alongside the current encounter.
+		encounters: Presets.ScenarioEncounters,
 	},
 
 	autoRotation: (_: Player<Spec.SpecHolyPaladin>): APLRotation => Presets.ROTATION_HOLY_DEFAULT.rotation.rotation!,

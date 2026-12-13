@@ -160,7 +160,7 @@ enum PrecisionMetric {
 // A Target ± run: it runs in blocks until the metric's 95% ± is at most target_error_pct of its mean, or to its cap.
 message SimPrecision {
 	double target_error_pct = 1; // In percent of the mean; a run with one of 0 or below, or one that is not a number, ends with an error.
-	PrecisionMetric metric = 2; // The single sim's stop. Batch ranks on raid DPS whatever it names.
+	PrecisionMetric metric = 2; // The single sim's stop. Batch ranks on raid HPS for a healing spec and raid DPS otherwise, whatever it names.
 	int32 max_iteration_multiplier = 3; // Caps the run at this many thousand iterations; 0 leaves the cap to SimOptions.iterations, and that at 0 or below means no cap.
 }
 
@@ -435,6 +435,10 @@ message TargetedActionMetrics {
 	// # of times the rotation or a major cooldown pressed this action on this target, so procs, swings and
 	// spells cast by other spells never count. A cleave counts once, on the target it was pressed on.
 	int32 manual_casts = 40;
+
+	// Total healing done to this target by this action that was lost to overhealing: the part of each heal past the
+	// target's missing health. Healing done is the whole amount, so healing less this is the health actually restored.
+	double overheal = 49;
 }
 
 // The outcome a range in TargetedActionMetrics.ranges covers. The resisted kinds are partial resists; the pierced kinds are hits Spell Piercing raised.
@@ -1202,6 +1206,7 @@ message BulkSimResult {
 message BulkGearResult {
 	int32 candidate_index = 1;
 	EquipmentSpec gear = 2;
+	// The batch's ranking metric per row: raid DPS, or raid HPS for a healing spec.
 	DistributionMetrics dps_metrics = 3;
 	reserved 4;
 	reserved "paired_error_to_next_result";
@@ -1272,6 +1277,7 @@ message BulkRankingOpenResult {
 	int64 projected_iterations = 4; // The progress bar's total until the first round is decided.
 	BulkRankingStep step = 5; // Until the first round is decided.
 	double target_error_pct = 6; // The Target ± the shown rows and the baseline finish on; 0 with a count.
+	bool healing = 7; // The ranking reads raid HPS, not raid DPS, so each block's values are that metric.
 }
 message BulkRankingBlock {
 	int32 lane = 1;

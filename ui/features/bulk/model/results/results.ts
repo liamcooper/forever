@@ -52,7 +52,7 @@ interface NamedRow {
 // carries the gear the setup holds, so it keys, compares and equips alike under every encounter whatever ring enchants
 // the request's professions sent. Any other request's baseline is a row only when a gear setup stands for it. The
 // ranking keeps the `topResults` best rows besides the current gear's, every row at 0.
-export const rankEncounterResults = (requests: readonly BulkFinishedRequest[], currentGear: Gear, topResults: number): BulkResults => {
+export const rankEncounterResults = (requests: readonly BulkFinishedRequest[], currentGear: Gear, topResults: number, healing = false): BulkResults => {
 	const currentKey = gearKey(currentGear);
 	const [first] = requests;
 	const current: BulkRankedResult | null = first.reference
@@ -95,6 +95,7 @@ export const rankEncounterResults = (requests: readonly BulkFinishedRequest[], c
 		referenceIsCurrent: current !== null,
 		currentGear,
 		iterations,
+		healing,
 	};
 };
 

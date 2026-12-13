@@ -1137,6 +1137,11 @@ export class ActionMetrics {
 		return this.combinedMetrics.shielding;
 	}
 
+	// Healing lost to overhealing, out of the healing done. Healing is the whole amount of each heal, so this is part of it.
+	get overhealing() {
+		return this.combinedMetrics.overhealing;
+	}
+
 	get avgCast() {
 		if (this.isPassiveAction) return 0;
 		return this.combinedMetrics.avgCast;
@@ -1859,6 +1864,10 @@ class TargetedActionMetrics {
 		return this.data.shielding;
 	}
 
+	get overhealing() {
+		return this.data.overheal;
+	}
+
 	get hps() {
 		return (this.data.healing + this.data.shielding) / this.iterations / this.duration;
 	}
@@ -2180,6 +2189,7 @@ class TargetedActionMetrics {
 				healing: sum(actions.map(a => a.data.healing)),
 				critHealing: sum(actions.map(a => a.data.critHealing)),
 				shielding: sum(actions.map(a => a.data.shielding)),
+				overheal: sum(actions.map(a => a.data.overheal)),
 				castTimeMs: sum(actions.map(a => a.data.castTimeMs)),
 				ranges: mergeRangeMaps(actions.map(a => a.data.ranges)),
 				customMetrics: mergeCustomMetrics(actions.map(a => a.data.customMetrics)),

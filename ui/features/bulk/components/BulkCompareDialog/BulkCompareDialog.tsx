@@ -12,7 +12,7 @@ import { rotationLabel } from '../../model/builds/rotations';
 import { settingsLabel } from '../../model/builds/settings_entries';
 import { talentsLabel } from '../../model/builds/talents';
 import { changedEnchantLabels, changedItemLabels, compareMatrix, type GainTint, type MatrixCell } from '../../model/results/compare';
-import { formatBulkDps } from '../../model/results/format';
+import { bulkMetricUnit, formatBulkDps } from '../../model/results/format';
 import { BulkCompareTable, type BulkCompareTableProps } from '../BulkCompareTable';
 
 const t = (key: string, options: Record<string, unknown> = {}) => i18n.t(`bulk_tab.compare.${key}`, options);
@@ -31,10 +31,11 @@ const gainLabel = (gainPct: number) => formatToPercent(gainPct, { minimumFractio
 const cellTooltip = ({ result, rank, gainPct }: MatrixCell, entry: BulkEncounterResults): string => {
 	const base = entry.results.originalGearResults.dpsMetrics;
 	const { avg, stdev } = result.dpsMetrics;
-	const dps = formatBulkDps(avg);
+	const value = formatBulkDps(avg);
+	const unit = bulkMetricUnit(entry.results.healing);
 	const spread = t('readout_spread', { spread: formatToNumber(stdev, { maximumFractionDigits: 0 }) });
-	if (rank === null) return `${t('readout_current', { dps })} ${spread}`;
-	return `${t('readout_rank', { rank, dps })} ${spread} · ${formatDeltaText(base.avg, avg, 2, undefined, true).text} (${gainLabel(gainPct)})`;
+	if (rank === null) return `${t('readout_current', { value, unit })} ${spread}`;
+	return `${t('readout_rank', { rank, value, unit })} ${spread} · ${formatDeltaText(base.avg, avg, 2, undefined, true).text} (${gainLabel(gainPct)})`;
 };
 
 // A set that changes no item (current gear under another talent setup) says so, as the result rows do.
@@ -78,6 +79,7 @@ const tableProps = (entries: readonly BulkEncounterResults[]): BulkCompareTableP
 		legend: { lowTint: Math.min(0, ...tints) as GainTint, highTint: Math.max(0, ...tints) as GainTint },
 		builds: rows.some(row => row.settings !== null),
 		againstBest: entries[0]?.results.referenceIsCurrent === false,
+		metricUnit: bulkMetricUnit(entries[0]?.results.healing),
 	};
 };
 

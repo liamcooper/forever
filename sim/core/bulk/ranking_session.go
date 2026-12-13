@@ -51,7 +51,7 @@ func BulkRankingOpen(request *proto.BulkRankingOpenRequest) (result *proto.BulkR
 	candidates := bulkSimCandidates(bulkRequest)
 	topResults := bulkSimTopResults(bulkRequest, len(candidates))
 	session := &bulkRankingSession{
-		ranking:      newBulkRanking(int32(len(candidates)), topResults, bulkRequest.BaseRequest.SimOptions),
+		ranking:      newBulkRankingFor(bulkRequest, int32(len(candidates)), topResults),
 		baselineGear: GetBulkSimBaselineGear(bulkRequest),
 		candidates:   candidates,
 		seed:         seed,
@@ -70,6 +70,7 @@ func BulkRankingOpen(request *proto.BulkRankingOpenRequest) (result *proto.BulkR
 		ProjectedIterations: estimateBulkSimIterations(len(candidates), topResults),
 		Step:                session.ranking.step,
 		TargetErrorPct:      session.ranking.finish.targetErrorPct,
+		Healing:             session.ranking.healing,
 	}
 }
 

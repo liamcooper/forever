@@ -286,6 +286,7 @@ type SpellMetrics struct {
 	TotalHealing                float64 // Healing done by all casts of this spell.
 	TotalCritHealing            float64 // Healing done by all critical casts of this spell.
 	TotalShielding              float64 // Shielding done by all casts of this spell.
+	TotalOverhealing            float64 // Healing lost to overhealing by all casts of this spell.
 	TotalCastTime               time.Duration
 }
 
@@ -335,6 +336,7 @@ type TargetedActionMetrics struct {
 	Healing                float64
 	CritHealing            float64
 	Shielding              float64
+	Overheal               float64
 	CastTime               time.Duration
 }
 
@@ -384,6 +386,7 @@ func (tam *TargetedActionMetrics) ToProto() *proto.TargetedActionMetrics {
 		Healing:                tam.Healing,
 		CritHealing:            tam.CritHealing,
 		Shielding:              tam.Shielding,
+		Overheal:               tam.Overheal,
 		CastTimeMs:             float64(tam.CastTime) / float64(time.Millisecond), // Not cut to whole milliseconds, so results combine to what one sim of their iterations reports.
 	}
 }
@@ -553,6 +556,7 @@ func (unitMetrics *UnitMetrics) addSpellMetrics(spell *Spell, actionID ActionID,
 		tam.Healing += spellTargetMetrics.TotalHealing
 		tam.CritHealing += spellTargetMetrics.TotalCritHealing
 		tam.Shielding += spellTargetMetrics.TotalShielding
+		tam.Overheal += spellTargetMetrics.TotalOverhealing
 		if !spell.Flags.Matches(SpellFlagPassiveSpell) {
 			tam.CastTime += spellTargetMetrics.TotalCastTime
 		}

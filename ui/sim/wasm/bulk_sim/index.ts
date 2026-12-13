@@ -76,9 +76,11 @@ const laneRequestOf = (base: RaidSimRequest, gear: EquipmentSpec | undefined): R
 	return { ...base, raid: { ...raid, parties: [{ ...party, players: [{ ...player, equipment: gear, consumables }, ...players] }, ...parties] } };
 };
 
-// What the ranking reads of a block: the raid's DPS by iteration.
-const rankingBlockOf = (lane: number, result: RaidSimResult): BulkRankingBlock =>
-	BulkRankingBlock.create({ lane, values: result.raidMetrics?.dps?.allValues ?? [] });
+// What the ranking reads of a block: the raid's DPS by iteration, or its HPS for a healing batch, as the session opened.
+const rankingBlockOf =
+	(healing: boolean) =>
+	(lane: number, result: RaidSimResult): BulkRankingBlock =>
+		BulkRankingBlock.create({ lane, values: (healing ? result.raidMetrics?.hps : result.raidMetrics?.dps)?.allValues ?? [] });
 
 /**
  * Batch in the browser, as runBulkRanking in sim/core/bulk/bulk_sim.go runs it natively: the baseline and every candidate
@@ -127,7 +129,7 @@ export const runConcurrentBulkSim = async (
 			{
 				laneCount: gears.length,
 				laneRequest: lane => laneRequestOf(base, gears[lane]),
-				extract: rankingBlockOf,
+				extract: rankingBlockOf(opened.healing),
 				maxIterations: opened.maxIterations,
 				initialTotal: Number(opened.projectedIterations),
 				decide,

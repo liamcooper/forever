@@ -78,6 +78,16 @@ describe('bulkResultsCsv', () => {
 		);
 	});
 
+	it('names the metric columns HPS for a healing batch, whose averages are raid HPS', () => {
+		const healing: BulkEncounterResults = { ...entry('', true, 1100), results: { ...entry('', true, 1100).results, healing: true } };
+
+		expect(
+			lines(bulkResultsCsv([healing]))[0]
+				.split(',')
+				.slice(5, 7),
+		).toEqual(['hps', 'hps_margin_95']);
+	});
+
 	it('writes one row per ranked set of every encounter, in ranked order, with the length in seconds', () => {
 		const rows = lines(bulkResultsCsv([entry('', true, 1100), entry('Patchwerk', false, 1050)])).slice(1);
 

@@ -60,6 +60,8 @@ export interface BulkCompareTableProps {
 	legend: BulkCompareTableLegend;
 	/** Heads the first column "Build" instead of "Gear set", for rows that carry a build's gear setup. */
 	builds?: boolean;
+	/** The batch's metric, named in the caption: DPS, or HPS for a healing batch. */
+	metricUnit?: string;
 	/** The batch did not sim the current setup: no current gear's row, and each cell is measured against its encounter's best set. */
 	againstBest?: boolean;
 }
@@ -142,13 +144,20 @@ const Legend = ({ lowTint, highTint }: BulkCompareTableLegend) => (
 	</div>
 );
 
-export const BulkCompareTable = ({ columns, rows, legend, builds, againstBest = false }: BulkCompareTableProps) => {
+export const BulkCompareTable = ({
+	columns,
+	rows,
+	legend,
+	builds,
+	againstBest = false,
+	metricUnit = i18n.t('sidebar.results.metrics.dps.label'),
+}: BulkCompareTableProps) => {
 	const tooltipId = useId();
 	return (
 		// The table scrolls inside the dialog's height, so the header row stays at its top and the legend stays below it. The
 		// scroller is positioned so the gap cells' screen-reader text stays inside it and does not scroll the dialog body.
 		<div className="flex min-h-0 min-w-0 flex-col gap-4">
-			<p className="mb-0 text-sm">{t(againstBest ? 'table_caption_best' : 'table_caption')}</p>
+			<p className="mb-0 text-sm">{t(againstBest ? 'table_caption_best' : 'table_caption', { metric: metricUnit })}</p>
 			<div className="@container relative min-h-0 min-w-0 overflow-auto">
 				{/* Below md every column takes a third of the scroller's width, so two encounters show next to the set column
 				and the rest scroll sideways. */}

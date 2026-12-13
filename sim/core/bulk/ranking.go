@@ -49,6 +49,7 @@ type rankingLane struct {
 type bulkRanking struct {
 	candidateCount                 int32
 	topResults                     int
+	healing                        bool // Reads raid HPS rather than raid DPS, set by the batch before it runs.
 	threshold                      float64 // h(C), in paired standard errors.
 	maxIterations                  int32   // Per lane.
 	finish                         rankingFinish
@@ -111,6 +112,14 @@ func bulkRankingFinish(options *proto.SimOptions, maxIterations int32) rankingFi
 	return rankingFinish{iterations: int32(min(blocks*BulkRankingBlockIterations, int64(maxIterations)))}
 }
 
+// The ranking for a batch request, reading the metric its player's spec is judged on. Both the native run and the browser
+// session build theirs here, so a healing batch ranks on raid HPS on either path.
+func newBulkRankingFor(request *proto.BulkSimRequest, candidateCount int32, topResults int) *bulkRanking {
+	ranking := newBulkRanking(candidateCount, topResults, request.BaseRequest.SimOptions)
+	ranking.healing = bulkSimRanksHealing(request.BaseRequest.Raid)
+	return ranking
+}
+
 func newBulkRanking(candidateCount int32, topResults int, options *proto.SimOptions) *bulkRanking {
 	ranking := &bulkRanking{
 		candidateCount: candidateCount,
@@ -151,11 +160,26 @@ func bulkRankingCeiling(candidateCount int64, topResults int, iterations int64) 
 	return max(least, rounds.CeilDiv(candidateCount*BulkRankingMinCompareIterations, iterations))
 }
 
-// The ranking reads raid DPS for every spec, whatever metric the request's precision names: its Target ± applies to raid
-// DPS too.
-// TODO: explore letting healers and tanks pick the metric the ranking reads (HPS, TPS, DTPS, TMI or chance of death).
+// The ranking reads raid HPS for a healing spec and raid DPS for the rest. Its Target ± applies to the same metric.
+// TODO: explore letting tanks pick the metric the ranking reads (TPS, DTPS, TMI or chance of death).
 func (ranking *bulkRanking) Extract(_ int32, result *proto.RaidSimResult) []float64 {
+	if ranking.healing {
+		return result.RaidMetrics.Hps.AllValues
+	}
 	return result.RaidMetrics.Dps.AllValues
+}
+
+// Whether the batch's player is a healing spec. A healer's raid DPS is its damage alone, which a healing gear set barely
+// moves, so its batch ranks on raid HPS.
+func bulkSimRanksHealing(raid *proto.Raid) bool {
+	if raid == nil || len(raid.Parties) == 0 || len(raid.Parties[0].Players) == 0 {
+		return false
+	}
+	switch raid.Parties[0].Players[0].Spec.(type) {
+	case *proto.Player_HolyPaladin, *proto.Player_HealerPriest, *proto.Player_RestorationDruid, *proto.Player_RestorationShaman:
+		return true
+	}
+	return false
 }
 
 func (ranking *bulkRanking) Decide(_ int32, live []int32, blocks [][]float64) rounds.Decision {
