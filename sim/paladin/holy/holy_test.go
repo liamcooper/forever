@@ -135,13 +135,16 @@ func TestHolyPresetCastsEachOfItsSpells(t *testing.T) {
 		{"Oath of Light", 1328548},
 		{"Light's Vigil", 1311595},
 		{"Holy Shock", 25903},
-		{"Divine Favor", 20216},
 		{"Holy Light", 10329},
 		{"Flash of Light", 19943},
 	} {
 		if casts[spell.id] == 0 {
 			t.Errorf("the preset never cast %s (%d)", spell.name, spell.id)
 		}
+	}
+	// The Dellor Xd log's Casts tab has no Divine Favor. Its guaranteed crit made every Holy Light a crit here.
+	if casts[20216] != 0 {
+		t.Errorf("the preset cast Divine Favor %d times, want none as in the Dellor Xd log", casts[20216])
 	}
 	if healing[1311596] == 0 {
 		t.Error("Light's Vigil's party heal (1311596) healed nothing")

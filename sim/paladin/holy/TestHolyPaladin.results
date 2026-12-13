@@ -113,16 +113,16 @@ character_stats_results: {
 dps_results: {
  key: "TestHolyPaladin-Holy-RaidHealing10"
  value: {
-  tps: 98.7579
+  tps: 96.64935
   dtps: 8.53904
-  hps: 435.86701
+  hps: 423.50631
  }
 }
 dps_results: {
  key: "TestHolyPaladin-Holy-RaidHealing10-WclDellorGear"
  value: {
-  tps: 104.94012
+  tps: 102.02783
   dtps: 8.67819
-  hps: 547.68604
+  hps: 523.3337
  }
 }
