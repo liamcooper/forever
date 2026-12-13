@@ -89,6 +89,7 @@ export const rankEncounterResults = (requests: readonly BulkFinishedRequest[], c
 	const best = pool.sort((a, b) => b.dpsMetrics.avg - a.dpsMetrics.avg).slice(0, topResults || pool.length);
 	const ranked = current ? [...best, current].sort((a, b) => b.dpsMetrics.avg - a.dpsMetrics.avg) : best;
 	const iterations = Math.max(1, Math.min(...requests.map(({ result }) => result.iterations || BULK_RANKING_TOP_RESULT_ITERATIONS)));
+	const survivalDrops = requests.reduce((sum, { result }) => sum + (result.survivalDrops ?? 0), 0);
 	return {
 		chains: buildTieChains(ranked, current, iterations),
 		originalGearResults: current ?? ranked[0],
@@ -96,6 +97,7 @@ export const rankEncounterResults = (requests: readonly BulkFinishedRequest[], c
 		currentGear,
 		iterations,
 		healing,
+		survivalDrops: survivalDrops || undefined,
 	};
 };
 

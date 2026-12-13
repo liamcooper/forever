@@ -23,7 +23,7 @@ describe('Holy Paladin scenario encounters', () => {
 	it('starts from the build encounter, so the default boss damage carries into each scenario', () => {
 		expect(base.targets[0].minBaseDamage).toBe(390);
 
-		expect(scenario('Five targets').targets.every(target => target.minBaseDamage === base.targets[0].minBaseDamage)).toBe(true);
+		expect(scenario('Five targets').targets.every(target => target.minBaseDamage === base.targets[0].minBaseDamage / 5)).toBe(true);
 		expect(scenario('Five targets').duration).toBe(base.duration);
 		expect(scenario('Long fight (5:00)').targets[0].minBaseDamage).toBe(base.targets[0].minBaseDamage);
 		expect(scenario('Short fight (1:30)').targets[0].minBaseDamage).toBe(base.targets[0].minBaseDamage);

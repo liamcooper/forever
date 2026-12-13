@@ -53,7 +53,8 @@ export const ScenarioEncounters = [
 	}),
 	scenarioEncounter('Five targets', encounter => {
 		const [first] = encounter.targets;
-		encounter.targets = Array.from({ length: 5 }, () => ({ ...first }));
+		// Split the baseline tank swing across the five targets so total incoming tank DTPS stays 1x rather than 5x.
+		encounter.targets = Array.from({ length: 5 }, () => ({ ...first, minBaseDamage: first.minBaseDamage / 5 }));
 	}),
 	scenarioEncounter('Long fight (5:00)', encounter => {
 		encounter.duration = 300;

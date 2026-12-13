@@ -1201,6 +1201,7 @@ message BulkSimResult {
 	repeated BulkRankingStepMetrics step_metrics = 4;
 	BulkSimTimings timings = 5;
 	ErrorOutcome error = 6;
+	int32 survival_drops = 7; // Healing candidates dropped by the survival gate (OOM > +10s or tank death > baseline).
 }
 
 message BulkGearResult {

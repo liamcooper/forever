@@ -941,7 +941,11 @@ func (spell *Spell) dealHealingInternal(sim *Simulation, isPeriodic bool, result
 	// enemies in combat.
 	healed := result.Damage
 	if result.Target.HasHealthBar() {
-		healed = max(0, min(healed, result.Target.MaxHealth()-result.Target.CurrentHealth()))
+		if result.Target.Metrics.Died {
+			healed = 0
+		} else {
+			healed = max(0, min(healed, result.Target.MaxHealth()-result.Target.CurrentHealth()))
+		}
 	}
 	// The part of the heal past the target's missing health is overhealing, and restores nothing.
 	spell.SpellMetrics[result.Target.UnitIndex].TotalOverhealing += result.Damage - healed
@@ -957,7 +961,7 @@ func (spell *Spell) dealHealingInternal(sim *Simulation, isPeriodic bool, result
 		kind = proto.HitKind_HitKindCritHeal
 	}
 	spell.recordHit(result.Target, kind, result.Damage)
-	if result.Target.HasHealthBar() {
+	if result.Target.HasHealthBar() && !result.Target.Metrics.Died {
 		result.Target.GainHealth(sim, result.Damage, spell.HealthMetrics(result.Target))
 	}
 

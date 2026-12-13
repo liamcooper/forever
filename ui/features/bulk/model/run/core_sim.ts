@@ -21,6 +21,7 @@ export interface CoreBulkSimResult {
 	 * Each row's own count is its `dpsMetrics.aggregatorData.n`.
 	 */
 	iterations: number;
+	survivalDrops?: number;
 	metrics: Record<string, string | number>;
 }
 
@@ -97,6 +98,7 @@ export async function runCoreBulkSim(
 		referenceDpsMetrics: result.baseline.dpsMetrics,
 		topGearResults,
 		iterations: result.stepMetrics.at(-1)?.iterations ?? 0,
+		survivalDrops: result.survivalDrops || undefined,
 		metrics: getCoreBulkSimTrackingMetrics(result),
 	};
 }
