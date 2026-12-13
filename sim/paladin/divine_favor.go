@@ -32,8 +32,10 @@ func (paladin *Paladin) registerDivineFavor() {
 	config.RelatedSelfBuff = divineFavorAura
 	divineFavor := paladin.RegisterSpell(config)
 
+	// Only the APL casts Divine Favor. Autocast would fire it on its own, which the healing logs never show.
 	paladin.AddMajorCooldown(core.MajorCooldown{
-		Spell: divineFavor,
-		Type:  core.CooldownTypeDPS,
+		Spell:           divineFavor,
+		Type:            core.CooldownTypeDPS,
+		DisableAutocast: true,
 	})
 }
