@@ -42,6 +42,8 @@ func (holy *HolyPaladin) GetPaladin() *paladin.Paladin {
 }
 
 func (holy *HolyPaladin) ApplyTalents() {
+	// The healing logs never show Divine Favor autocast, so Holy casts it only from its APL.
+	holy.Paladin.DisableDivineFavorAutocast()
 	holy.Paladin.ApplyTalents()
 }
 
