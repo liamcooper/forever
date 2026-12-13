@@ -57,8 +57,8 @@ character_stats_results: {
 dps_results: {
  key: "TestHolyPaladin-Holy-RaidHealing10"
  value: {
-  tps: 99.37055
+  tps: 97.97418
   dtps: 8.53904
-  hps: 422.04723
+  hps: 426.07516
  }
 }

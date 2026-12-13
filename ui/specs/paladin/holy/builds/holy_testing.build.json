@@ -50,6 +50,7 @@
         {"action":{"castSpell":{"spellId":{"spellId":1328548},"target":{"type":"Player","index":1}}},"doAtValue":{"const":{"val":"-2s"}}}
       ],
       "priorityList": [
+        {"action":{"autocastOtherCooldowns":{}}},
         {"action":{"condition":{"cmp":{"op":"OpLe","lhs":{"currentManaPercent":{}},"rhs":{"const":{"val":"50%"}}}},"castSpell":{"spellId":{"itemId":13444}}}},
         {"action":{"condition":{"and":{"vals":[{"selectedConjured":{"conjuredId":{"itemId":20520}}},{"cmp":{"op":"OpLe","lhs":{"currentManaPercent":{}},"rhs":{"const":{"val":"50%"}}}}]}},"castSpell":{"spellId":{"itemId":20520}}}},
         {"action":{"condition":{"cmp":{"op":"OpLe","lhs":{"currentManaPercent":{}},"rhs":{"const":{"val":"50%"}}}},"castSpell":{"spellId":{"itemId":12662}}}},
