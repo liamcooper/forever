@@ -6,7 +6,7 @@ import type { ProfileEquipment, ProfileProfessions, ProfileSpecializations, Prof
 import { BadRequestError, characterProfilePath, parseCharacterPath, trimCharacter } from './character';
 
 // The site, its pull request previews on Cloudflare Pages (`<hash>.wowsims-forever.pages.dev`) and the local dev server.
-const ALLOWED_ORIGIN = /^(https:\/\/((www\.)?wowsims\.com|[a-z0-9-]+\.wowsims-forever\.pages\.dev)|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?)$/;
+const ALLOWED_ORIGIN = /^(https:\/\/((www\.)?wowsims\.com|sim\.liam-cooper\.co\.uk|[a-z0-9-]+\.wowsims-forever\.pages\.dev)|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?)$/;
 
 // The Profile API refreshes a character when it logs out, so a few minutes' cache costs nothing and spares repeat lookups.
 const CACHE_CONTROL = 'public, max-age=300';
