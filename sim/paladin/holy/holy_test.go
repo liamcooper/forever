@@ -18,7 +18,7 @@ func init() {
 // exercise a full environment reset, the path the UI's stats request takes.
 func TestHolyPaladin(t *testing.T) {
 	var generators []core.TestGenerator
-	for _, gearSet := range []string{"default"} {
+	for _, gearSet := range []string{"default", "wcl_dellor"} {
 		player := core.WithSpec(
 			&proto.Player{
 				Class:         proto.Class_ClassPaladin,
@@ -43,7 +43,32 @@ func TestHolyPaladin(t *testing.T) {
 		Name:    "Holy-RaidHealing10",
 		Request: raidHealingRequest("holy_testing", StandardTalents),
 	})
+	generators = append(generators, &core.SingleDpsTestGenerator{
+		Name:    "Holy-RaidHealing10-WclDellorGear",
+		Request: raidHealingRequestWithGear("holy_testing", StandardTalents, "wcl_dellor"),
+	})
 	core.RunTestSuite(t, t.Name(), generators)
+}
+
+// The Holy testing preset on the gear from the Dellor Xd Warcraft Logs report. On the default gear the healer runs
+// out of mana for about 20 seconds a fight, but on this gear the healer should almost never be out of mana.
+func TestHolyTestingPresetOnLogGearRarelyRunsOutOfMana(t *testing.T) {
+	request := raidHealingRequestWithGear("holy_testing", StandardTalents, "wcl_dellor")
+	request.SimOptions = &proto.SimOptions{Iterations: 20, RandomSeed: 1}
+	result := core.RunRaidSim(request)
+	if result.Error != nil {
+		t.Fatal(result.Error.Message)
+	}
+	if oom := result.RaidMetrics.Parties[0].Players[0].SecondsOomAvg; oom > 5 {
+		t.Errorf("the healer is out of mana for %.1f seconds a fight on the log gear, want 5 or fewer", oom)
+	}
+}
+
+// raidHealingRequest with the named gear set in place of the default gear.
+func raidHealingRequestWithGear(buildFile string, talents string, gearSet string) *proto.RaidSimRequest {
+	request := raidHealingRequest(buildFile, talents)
+	request.Raid.Parties[0].Players[0].Equipment = core.GetGearSet("../../../ui/specs/paladin/holy/gear_sets", gearSet).GearSet
+	return request
 }
 
 // A preset build's rotation, options, consumables and buffs on its encounter, in the default gear,
