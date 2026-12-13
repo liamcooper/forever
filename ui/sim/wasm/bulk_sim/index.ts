@@ -12,7 +12,7 @@ import {
 	RaidSimRequest,
 	RaidSimResult,
 } from '@generated/proto/api';
-import { EquipmentSpec, ItemSlot } from '@generated/proto/common';
+import { EquipmentSpec, ItemSlot, UnitReference_Type as UnitType } from '@generated/proto/common';
 import { SimRequest } from '@worker/types';
 
 import { Database } from '../../proto/database';
@@ -76,11 +76,23 @@ const laneRequestOf = (base: RaidSimRequest, gear: EquipmentSpec | undefined): R
 	return { ...base, raid: { ...raid, parties: [{ ...party, players: [{ ...player, equipment: gear, consumables }, ...players] }, ...parties] } };
 };
 
-// What the ranking reads of a block: the raid's DPS by iteration, or its HPS for a healing batch, as the session opened.
+// The unit at a raid index in a result's metrics, which a party lists in slot order, as sim/core/bulk reads it.
+const unitMetricsAt = (result: RaidSimResult, index: number) => result.raidMetrics?.parties[Math.floor(index / 5)]?.players[index % 5];
+
+// The raid index of the first player tank, or -1 with none, as sim/core/bulk reads it.
+const tankIndexOf = (request: BulkSimRequest): number => request.baseRequest?.raid?.tanks.find(tank => tank.type === UnitType.Player)?.index ?? -1;
+
+// What the ranking reads of a block: the raid's DPS by iteration, or its HPS for a healing batch, as the session opened. A
+// block also carries its survival for the gate: the healer's seconds OOM and the tank's chance of death, as means over it.
 const rankingBlockOf =
-	(healing: boolean) =>
+	(healing: boolean, tankIndex: number) =>
 	(lane: number, result: RaidSimResult): BulkRankingBlock =>
-		BulkRankingBlock.create({ lane, values: (healing ? result.raidMetrics?.hps : result.raidMetrics?.dps)?.allValues ?? [] });
+		BulkRankingBlock.create({
+			lane,
+			values: (healing ? result.raidMetrics?.hps : result.raidMetrics?.dps)?.allValues ?? [],
+			secondsOomAvg: unitMetricsAt(result, 0)?.secondsOomAvg ?? 0,
+			tankChanceOfDeath: unitMetricsAt(result, tankIndex)?.chanceOfDeath ?? 0,
+		});
 
 /**
  * Batch in the browser, as runBulkRanking in sim/core/bulk/bulk_sim.go runs it natively: the baseline and every candidate
@@ -129,7 +141,7 @@ export const runConcurrentBulkSim = async (
 			{
 				laneCount: gears.length,
 				laneRequest: lane => laneRequestOf(base, gears[lane]),
-				extract: rankingBlockOf(opened.healing),
+				extract: rankingBlockOf(opened.healing, tankIndexOf(request)),
 				maxIterations: opened.maxIterations,
 				initialTotal: Number(opened.projectedIterations),
 				decide,

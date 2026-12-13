@@ -131,6 +131,9 @@ func BulkRankingDecide(request *proto.BulkRankingDecideRequest) (result *proto.B
 		}
 	}
 
+	for _, block := range request.Blocks {
+		ranking.recordSurvival(block.Lane, len(block.Values), block.SecondsOomAvg, block.TankChanceOfDeath)
+	}
 	decision := ranking.Decide(request.Round, live, values)
 	session.round++
 	decideResult := &proto.BulkRankingDecideResult{

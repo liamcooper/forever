@@ -1283,6 +1283,10 @@ message BulkRankingBlock {
 	int32 lane = 1;
 	repeated double values = 2; // The raid's DPS by iteration.
 	ErrorOutcome error = 3;
+	// The block's means over its iterations, which a healing batch's survival gate reads: the healer's seconds OOM and
+	// the tank's chance of death.
+	double seconds_oom_avg = 4;
+	double tank_chance_of_death = 5;
 }
 message BulkRankingDecideRequest {
 	string session = 1;
