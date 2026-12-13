@@ -58,11 +58,11 @@ character_stats_results: {
  key: "TestHolyPaladin-wcl_dellor"
  value: {
   final_stats: 196
-  final_stats: 171
+  final_stats: 182
   final_stats: 367
-  final_stats: 301
-  final_stats: 764
-  final_stats: 412
+  final_stats: 313
+  final_stats: 799
+  final_stats: 424
   final_stats: 0
   final_stats: 0
   final_stats: 0
@@ -70,7 +70,7 @@ character_stats_results: {
   final_stats: 0
   final_stats: 0
   final_stats: 0
-  final_stats: 237
+  final_stats: 243
   final_stats: 779
   final_stats: 90
   final_stats: 0
@@ -84,27 +84,27 @@ character_stats_results: {
   final_stats: 0
   final_stats: 0
   final_stats: 0
-  final_stats: 4312.1
+  final_stats: 4334.1
   final_stats: 0
   final_stats: 6606
-  final_stats: 5747
+  final_stats: 5927
   final_stats: 100
-  final_stats: 27
-  final_stats: 27
-  final_stats: 27
-  final_stats: 27
-  final_stats: 60
+  final_stats: 32
+  final_stats: 32
+  final_stats: 32
+  final_stats: 32
+  final_stats: 65
   final_stats: 0
   final_stats: 1120
   final_stats: 0
   final_stats: 3
   final_stats: 3
-  final_stats: 13.8526
-  final_stats: 15.0267
+  final_stats: 14.4092
+  final_stats: 15.2271
   final_stats: 0
   final_stats: 0
   final_stats: 0
-  final_stats: 9.5126
+  final_stats: 10.0692
   final_stats: 5.16
   final_stats: 0
   final_stats: 0
@@ -121,8 +121,8 @@ dps_results: {
 dps_results: {
  key: "TestHolyPaladin-Holy-RaidHealing10-WclDellorGear"
  value: {
-  tps: 103.51451
-  dtps: 8.72496
-  hps: 514.28188
+  tps: 103.99601
+  dtps: 8.67819
+  hps: 533.4918
  }
 }
