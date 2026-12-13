@@ -75,6 +75,8 @@ func raidHealingRequest(buildFile string, talents string) *proto.RaidSimRequest 
 	raid := core.SinglePlayerRaidProto(player, build.PartyBuffs, build.RaidBuffs, build.Debuffs)
 	raid.Parties = append(raid.Parties, &proto.Party{})
 	raid.TargetDummies = 9
+	// The first dummy takes the boss's hits, as the UI's default healing setup does.
+	raid.Tanks = []*proto.UnitReference{{Type: proto.UnitReference_Player, Index: 1}}
 	return &proto.RaidSimRequest{
 		Raid:       raid,
 		Encounter:  build.Encounter.Encounter,

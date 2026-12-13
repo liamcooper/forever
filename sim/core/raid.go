@@ -341,7 +341,10 @@ func (raid *Raid) applyCharacterEffects(raidConfig *proto.Raid) *proto.RaidStats
 
 		// Apply all buffs to the players in this party.
 		for _, player := range party.Players {
-			if _, isTargetDummy := player.(*TargetDummy); isTargetDummy {
+			if dummy, isTargetDummy := player.(*TargetDummy); isTargetDummy {
+				// A dummy stands in for a player: it has health that heals are capped by, and the boss's hits
+				// take it down like a player, so an injured dummy is one a healer has to heal.
+				dummy.trackChanceOfDeath(nil)
 				continue
 			}
 			char := player.GetCharacter()

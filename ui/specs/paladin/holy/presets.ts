@@ -3,7 +3,6 @@ import * as Consumables from '@features/settings/model/consumables_auto_gen';
 import { ConsumesSpec, Encounter as EncounterProto, Profession, Spec } from '@generated/proto/common';
 import { HolyPaladin_Options as HolyPaladinOptions } from '@generated/proto/paladin';
 import { SavedTalents } from '@generated/proto/ui';
-import { Encounter } from '@sim/raid/encounter';
 
 import HolyTestingBuildJson from './builds/holy_testing.build.json';
 import DefaultGear from './gear_sets/default.gear.json';
@@ -36,19 +35,25 @@ export const HolyTestingBuild = PresetUtils.makePresetBuildFromJSON('Holy Testin
 export const HolyTalents = PresetUtils.makePresetTalents('Holy', SavedTalents.create({ talentsString: '55320015022101251-503020005001' }));
 
 // Scenario encounters for the bulk tab: each one is checked alongside the current encounter, and the batch ranks the
-// gear for each. They change the encounter only (its duration and targets), which is all a bulk run carries, so the raid
-// stays the page's own. The default encounter is 3:00 against one target, and a scenario equal to it is left out as a
-// duplicate of the current encounter. There is no heavy incoming damage scenario: the sim's healing does not move with
-// the damage taken (raid HPS is the same to two decimals), so it would rank the gear the same as the current encounter.
+// gear for each. They change the encounter only (its duration, targets and boss damage), which is all a bulk run
+// carries, so the raid stays the page's own: its tank dummy takes the boss's hits in every scenario. Each scenario starts
+// from this build's encounter, so the default boss damage carries into it. A scenario equal to the default encounter
+// is left out as a duplicate of the current encounter.
+const buildEncounter = (): EncounterProto => EncounterProto.fromJson(HolyTestingBuildJson.encounter, { ignoreUnknownFields: true });
+
 const scenarioEncounter = (name: string, configure: (encounter: EncounterProto) => void) => {
-	const encounter = Encounter.defaultEncounterProto();
+	const encounter = buildEncounter();
 	configure(encounter);
 	return PresetUtils.makePresetEncounter(name, encounter);
 };
 
 export const ScenarioEncounters = [
+	scenarioEncounter('Heavy incoming damage', encounter => {
+		for (const target of encounter.targets) target.minBaseDamage *= 1.5;
+	}),
 	scenarioEncounter('Five targets', encounter => {
-		encounter.targets = Encounter.defaultEncounterProto(5).targets;
+		const [first] = encounter.targets;
+		encounter.targets = Array.from({ length: 5 }, () => ({ ...first }));
 	}),
 	scenarioEncounter('Long fight (5:00)', encounter => {
 		encounter.duration = 300;

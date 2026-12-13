@@ -36,6 +36,9 @@ func NewTargetDummy(dummyIndex int, party *Party, partyIndex int) *TargetDummy {
 	}
 
 	td.Label = fmt.Sprintf("%s (#%d)", td.Name, td.Index+1)
+	// Dummies skip the player's stat setup, so their health comes from the base stats here.
+	td.AddStats(td.baseStats)
+	td.EnableHealthBar()
 	td.GCD = td.NewTimer()
 	td.RotationTimer = td.NewTimer()
 
