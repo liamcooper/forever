@@ -5,6 +5,8 @@ import { HolyPaladin_Options as HolyPaladinOptions } from '@generated/proto/pala
 import { SavedTalents } from '@generated/proto/ui';
 
 import HolyTestingBuildJson from './builds/holy_testing.build.json';
+import BisDungeonGear from './gear_sets/bis_dungeon.gear.json';
+import BisRaidGear from './gear_sets/bis_raid.gear.json';
 import DefaultGear from './gear_sets/default.gear.json';
 
 // Level 60 blues from dungeons, quests, reputations and crafting: a placeholder until Phase 1
@@ -12,6 +14,16 @@ import DefaultGear from './gear_sets/default.gear.json';
 export const GEAR_DEFAULT = PresetUtils.makePresetGear('Default', DefaultGear, {
 	devOnly: true,
 	tooltip: 'Level 60 blues from dungeons, quests, reputations and crafting. A placeholder until the Phase 1 gear is known.',
+});
+
+// Phase 1 best in slot for a raid, found by sim search (with PvP items the character can access at rank 9 or below).
+export const GEAR_BIS_RAID = PresetUtils.makePresetGear('BiS Raid', BisRaidGear, {
+	tooltip: 'Phase 1 best in slot for raiding, found by sim search on the raid encounter.',
+});
+
+// Phase 1 best in slot for dungeons, found by sim search on a 5-man, 120 second encounter.
+export const GEAR_BIS_DUNGEON = PresetUtils.makePresetGear('BiS Dungeon', BisDungeonGear, {
+	tooltip: 'Phase 1 best in slot for dungeons, found by sim search on a 5-man, 120 second encounter.',
 });
 
 export const DefaultOptions = HolyPaladinOptions.create({
