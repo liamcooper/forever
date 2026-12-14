@@ -1,12 +1,14 @@
 import * as PresetUtils from '@app/preset_utils';
 import * as Consumables from '@features/settings/model/consumables_auto_gen';
-import { ConsumesSpec, Encounter as EncounterProto, Profession, Spec } from '@generated/proto/common';
+import { ConsumesSpec, Encounter as EncounterProto, Faction, Profession, Spec } from '@generated/proto/common';
 import { HolyPaladin_Options as HolyPaladinOptions } from '@generated/proto/paladin';
 import { SavedTalents } from '@generated/proto/ui';
 
 import HolyTestingBuildJson from './builds/holy_testing.build.json';
-import BisDungeonGear from './gear_sets/bis_dungeon.gear.json';
-import BisRaidGear from './gear_sets/bis_raid.gear.json';
+import BisDungeonAllianceGear from './gear_sets/bis_dungeon_alliance.gear.json';
+import BisDungeonHordeGear from './gear_sets/bis_dungeon_horde.gear.json';
+import BisRaidAllianceGear from './gear_sets/bis_raid_alliance.gear.json';
+import BisRaidHordeGear from './gear_sets/bis_raid_horde.gear.json';
 import DefaultGear from './gear_sets/default.gear.json';
 
 // Level 60 blues from dungeons, quests, reputations and crafting: a placeholder until Phase 1
@@ -17,13 +19,29 @@ export const GEAR_DEFAULT = PresetUtils.makePresetGear('Default', DefaultGear, {
 });
 
 // Phase 1 best in slot for a raid, found by sim search (with PvP items the character can access at rank 9 or below).
-export const GEAR_BIS_RAID = PresetUtils.makePresetGear('BiS Raid', BisRaidGear, {
+// This set holds Sanctified Orb and the Luminous PvP pieces, which only the Alliance can get.
+export const GEAR_BIS_RAID_ALLIANCE = PresetUtils.makePresetGear('BiS Raid (Alliance)', BisRaidAllianceGear, {
+	faction: Faction.Alliance,
 	tooltip: 'Phase 1 best in slot for raiding, found by sim search on the raid encounter.',
 });
 
+// The raid set for the Horde. Lamellar shoulders and gauntlets (Champion's Aegis) take the Luminous pieces, and Mindtap
+// Talisman takes Sanctified Orb.
+export const GEAR_BIS_RAID_HORDE = PresetUtils.makePresetGear('BiS Raid (Horde)', BisRaidHordeGear, {
+	faction: Faction.Horde,
+	tooltip: 'Phase 1 best in slot for raiding for the Horde. The Alliance set with its Alliance-only items swapped for their Horde equivalents.',
+});
+
 // Phase 1 best in slot for dungeons, found by sim search on a 5-man, 120 second encounter.
-export const GEAR_BIS_DUNGEON = PresetUtils.makePresetGear('BiS Dungeon', BisDungeonGear, {
+export const GEAR_BIS_DUNGEON_ALLIANCE = PresetUtils.makePresetGear('BiS Dungeon (Alliance)', BisDungeonAllianceGear, {
+	faction: Faction.Alliance,
 	tooltip: 'Phase 1 best in slot for dungeons, found by sim search on a 5-man, 120 second encounter.',
+});
+
+// The dungeon set for the Horde, with the same swaps as the raid set.
+export const GEAR_BIS_DUNGEON_HORDE = PresetUtils.makePresetGear('BiS Dungeon (Horde)', BisDungeonHordeGear, {
+	faction: Faction.Horde,
+	tooltip: 'Phase 1 best in slot for dungeons for the Horde. The Alliance set with its Alliance-only items swapped for their Horde equivalents.',
 });
 
 export const DefaultOptions = HolyPaladinOptions.create({
