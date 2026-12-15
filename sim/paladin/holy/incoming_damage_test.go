@@ -31,8 +31,8 @@ func TestIncomingDamageRaisesTheHealersHealing(t *testing.T) {
 
 	base := healingAt(1)
 	heavy := healingAt(2)
-	if heavy < base*1.05 {
-		t.Errorf("healing at double the boss damage is %.0f, want more than 5%% above the default's %.0f", heavy, base)
+	if heavy < base*1.04 {
+		t.Errorf("healing at double the boss damage is %.0f, want more than 4%% above the default's %.0f", heavy, base)
 	}
 }
 

@@ -234,11 +234,13 @@ describe('TargetsPicker', () => {
 		expect(screen.getAllByRole('option').map(option => option.textContent)).toEqual([
 			`family-${CreatureFamily.CreatureFamilyUnknown}`,
 			`family-${CreatureFamily.CreatureFamilyDwarf}`,
+			`family-${CreatureFamily.CreatureFamilyElf}`,
 			`family-${CreatureFamily.CreatureFamilyFurbolg}`,
 			`family-${CreatureFamily.CreatureFamilyMurloc}`,
 			`family-${CreatureFamily.CreatureFamilyNaga}`,
 			`family-${CreatureFamily.CreatureFamilyOgre}`,
 			`family-${CreatureFamily.CreatureFamilyOrc}`,
+			`family-${CreatureFamily.CreatureFamilyPlant}`,
 			`family-${CreatureFamily.CreatureFamilySerpentine}`,
 			`family-${CreatureFamily.CreatureFamilyTroll}`,
 			`family-${CreatureFamily.CreatureFamilyWorgen}`,
