@@ -5,7 +5,7 @@ use "gear_sets/balanced_bis.gear.siml"
 use "apls/default.apl.siml"
 
 settings:
-  race human
+  race undead
   profession1 engineering
   profession2 enchanting
   reaction_time 150ms 350ms

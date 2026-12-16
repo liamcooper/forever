@@ -37,7 +37,7 @@ export const DefaultGearPreset = PresetUtils.makePresetGear('Pre-BiS', DefaultGe
 
 export const P1UnsealedWrathGearPreset = PresetUtils.makePresetGear('P1 BiS', P1UnsealedWrathGear, {
 	group: 'Unsealed Wrath',
-	tooltip: 'Phase 1 raid gear for a Human Retribution Paladin.',
+	tooltip: 'Phase 1 raid gear for an Undead Retribution Paladin.',
 });
 
 // The Manual Crowd Pummeler, which the Holy Shock APL equips before the pull and swaps back in when its cooldown is nearly up.

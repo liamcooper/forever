@@ -5,7 +5,7 @@ use "../gear_sets/holy_shock.gear.siml"
 use "../buffs.siml"
 
 settings:
-  race human
+  race undead
   profession1 engineering
   profession2 blacksmithing
   reaction_time 150ms 350ms

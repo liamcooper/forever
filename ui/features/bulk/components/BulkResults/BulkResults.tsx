@@ -27,9 +27,9 @@ export const BulkResults = ({ onActivateTab, selected }: BulkResultsProps) => {
 	return (
 		<div>
 			{(shown.survivalDrops ?? 0) > 0 && (
-				<div className="mb-2 rounded border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
-					{shown.survivalDrops} {shown.survivalDrops === 1 ? 'gear set' : 'gear sets'} excluded by the survival gate (OOM &gt; +10s or tank death
-					&gt; baseline).
+				<div className="mb-2 rounded-sm border border-amber-500/40 bg-amber-500/10 px-2 py-2 text-xs text-amber-200">
+					{shown.survivalDrops} {shown.survivalDrops === 1 ? 'gear set' : 'gear sets'} excluded by the survival gate (OOM &gt; +10s or tank death &gt;
+					baseline).
 				</div>
 			)}
 			{shown.chains.map((chain, chainIdx) =>

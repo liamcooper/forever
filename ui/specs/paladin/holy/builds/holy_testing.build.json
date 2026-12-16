@@ -15,7 +15,7 @@
   "player": {
     "apiVersion": 2,
     "name": "Player",
-    "race": "RaceHuman",
+    "race": "RaceUndead",
     "class": "ClassPaladin",
     "consumables": {
       "foodId": 249869,

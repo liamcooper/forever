@@ -1,6 +1,6 @@
 import * as PresetUtils from '@app/preset_utils';
 import * as Consumables from '@features/settings/model/consumables_auto_gen';
-import { ConsumesSpec, Encounter as EncounterProto, Faction, Profession, Spec } from '@generated/proto/common';
+import { ConsumesSpec, Encounter as EncounterProto, Faction, Profession, Race, Spec } from '@generated/proto/common';
 import { HolyPaladin_Options as HolyPaladinOptions } from '@generated/proto/paladin';
 import { SavedTalents } from '@generated/proto/ui';
 
@@ -54,6 +54,7 @@ export const DefaultConsumables = ConsumesSpec.create({
 });
 
 export const OtherDefaults = {
+	race: Race.RaceUndead,
 	distanceFromTarget: 20,
 	profession1: Profession.Enchanting,
 };
