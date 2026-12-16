@@ -22,6 +22,7 @@ const (
 	BulkRankingLookGuard             = 0.9                    // Standard errors added to the cull multiplier, for the look after every block.
 	BulkRankingSettleZ               = 3.0                    // Two shown rows are in settled order past this many paired standard errors.
 	BulkRankingMaxValues             = 16000000               // The values the shown rows and the baseline may hold, through the cap; past 16,000 lanes the result floor holds the cap above it.
+	BulkRankingOomGateSeconds        = 10                     // A healing candidate's seconds OOM average may exceed the baseline's by this much before the survival gate drops it.
 )
 
 type rankingLaneState int8
@@ -36,6 +37,10 @@ type rankingLane struct {
 	blocks [][]float64 // Per-iteration raid DPS by block, kept while the lane runs or is shown.
 	sums   rounds.Sums // Over every value, in iteration order.
 	state  rankingLaneState
+
+	// A healing batch's survival, weighted by each block's iterations: the healer's seconds OOM and the tank's chance of death.
+	survivalIterations int64
+	oomSeconds, deaths float64
 }
 
 // Batch's rule. Lane 0 is the baseline and lanes 1..C the candidates, all at the same seeds, and each round folds one
@@ -49,6 +54,8 @@ type rankingLane struct {
 type bulkRanking struct {
 	candidateCount                 int32
 	topResults                     int
+	healing                        bool    // Reads raid HPS rather than raid DPS, set by the batch before it runs.
+	tankIndex                      int32   // The raid index of the tank the survival gate reads, -1 with none.
 	threshold                      float64 // h(C), in paired standard errors.
 	maxIterations                  int32   // Per lane.
 	finish                         rankingFinish
@@ -63,6 +70,7 @@ type bulkRanking struct {
 	tieDrops                       int32
 	duplicateDrops                 int32
 	ceilingDrops                   int32
+	survivalDrops                  int32              // Candidates the survival gate removed.
 	settledAt                      int32              // The count at the first round from the result floor where the shown order was settled.
 	pairs                          []rankingPair      // The shown rows' adjacent pairs as the last round left them.
 	narrowSnapshot                 narrowStepSnapshot // At the round the narrow step ended, when there was one.
@@ -111,6 +119,25 @@ func bulkRankingFinish(options *proto.SimOptions, maxIterations int32) rankingFi
 	return rankingFinish{iterations: int32(min(blocks*BulkRankingBlockIterations, int64(maxIterations)))}
 }
 
+// The ranking for a batch request, reading the metric its player's spec is judged on. Both the native run and the browser
+// session build theirs here, so a healing batch ranks on raid HPS on either path.
+func newBulkRankingFor(request *proto.BulkSimRequest, candidateCount int32, topResults int) *bulkRanking {
+	ranking := newBulkRanking(candidateCount, topResults, request.BaseRequest.SimOptions)
+	ranking.healing = bulkSimRanksHealing(request.BaseRequest.Raid)
+	ranking.tankIndex = bulkSimTankIndex(request.BaseRequest.Raid)
+	return ranking
+}
+
+// The raid index of the first tank the boss hits, or -1 with none.
+func bulkSimTankIndex(raid *proto.Raid) int32 {
+	for _, tank := range raid.GetTanks() {
+		if tank.GetType() == proto.UnitReference_Player {
+			return tank.GetIndex()
+		}
+	}
+	return -1
+}
+
 func newBulkRanking(candidateCount int32, topResults int, options *proto.SimOptions) *bulkRanking {
 	ranking := &bulkRanking{
 		candidateCount: candidateCount,
@@ -119,6 +146,7 @@ func newBulkRanking(candidateCount int32, topResults int, options *proto.SimOpti
 		maxIterations:  bulkRankingMaxIterations(candidateCount, topResults),
 		lanes:          make([]rankingLane, candidateCount+1),
 		step:           proto.BulkRankingStep_BulkRankingStepNarrow,
+		tankIndex:      -1,
 	}
 	ranking.finish = bulkRankingFinish(options, ranking.maxIterations)
 	if int(candidateCount) <= topResults {
@@ -151,11 +179,100 @@ func bulkRankingCeiling(candidateCount int64, topResults int, iterations int64) 
 	return max(least, rounds.CeilDiv(candidateCount*BulkRankingMinCompareIterations, iterations))
 }
 
-// The ranking reads raid DPS for every spec, whatever metric the request's precision names: its Target ± applies to raid
-// DPS too.
-// TODO: explore letting healers and tanks pick the metric the ranking reads (HPS, TPS, DTPS, TMI or chance of death).
-func (ranking *bulkRanking) Extract(_ int32, result *proto.RaidSimResult) []float64 {
-	return result.RaidMetrics.Dps.AllValues
+// The ranking reads raid HPS for a healing spec and raid DPS for the rest. Its Target ± applies to the same metric.
+// TODO: explore letting tanks pick the metric the ranking reads (TPS, DTPS, TMI or chance of death).
+func (ranking *bulkRanking) Extract(lane int32, result *proto.RaidSimResult) []float64 {
+	if !ranking.healing {
+		return result.RaidMetrics.Dps.AllValues
+	}
+	values := result.RaidMetrics.Hps.AllValues
+	oom, deaths := bulkSimSurvivalOf(result, ranking.tankIndex)
+	ranking.recordSurvival(lane, len(values), oom, deaths)
+	return values
+}
+
+// The raid index of the healer, the batch's first player.
+const bulkSimHealerIndex = 0
+
+// The healer's seconds OOM average and the tank's chance of death in a block's result, 0 for a tank with no index or no unit.
+func bulkSimSurvivalOf(result *proto.RaidSimResult, tankIndex int32) (oomSeconds, chanceOfDeath float64) {
+	if healer := unitMetricsAt(result, bulkSimHealerIndex); healer != nil {
+		oomSeconds = healer.SecondsOomAvg
+	}
+	if tank := unitMetricsAt(result, tankIndex); tank != nil {
+		chanceOfDeath = tank.ChanceOfDeath
+	}
+	return oomSeconds, chanceOfDeath
+}
+
+// The unit at a raid index in a result's metrics: its party's slot, which a party lists in slot order. Nil with no unit there.
+func unitMetricsAt(result *proto.RaidSimResult, index int32) *proto.UnitMetrics {
+	if index < 0 {
+		return nil
+	}
+	parties := result.GetRaidMetrics().GetParties()
+	if party := int(index / 5); party < len(parties) {
+		if slot := int(index % 5); slot < len(parties[party].Players) {
+			return parties[party].Players[slot]
+		}
+	}
+	return nil
+}
+
+// Adds a block's survival to a lane, weighted by the block's iterations. A block carries its means over its own iterations.
+func (ranking *bulkRanking) recordSurvival(lane int32, iterations int, oomSeconds, chanceOfDeath float64) {
+	l := &ranking.lanes[lane]
+	l.survivalIterations += int64(iterations)
+	l.oomSeconds += oomSeconds * float64(iterations)
+	l.deaths += chanceOfDeath * float64(iterations)
+}
+
+// A lane's seconds OOM and chance of death, means over the iterations it has run, 0 before its first block.
+func (ranking *bulkRanking) survivalMeans(lane int32) (oomSeconds, chanceOfDeath float64) {
+	l := &ranking.lanes[lane]
+	if l.survivalIterations == 0 {
+		return 0, 0
+	}
+	return l.oomSeconds / float64(l.survivalIterations), l.deaths / float64(l.survivalIterations)
+}
+
+// The survival gate: a candidate whose seconds OOM average is more than BulkRankingOomGateSeconds above the baseline's, or
+// whose chance of death is above the baseline's, cannot be recommended whatever its HPS. Both read the means over the
+// iterations each lane has run.
+func (ranking *bulkRanking) failsSurvivalGate(lane int32) bool {
+	baseOom, baseDeath := ranking.survivalMeans(0)
+	oom, deaths := ranking.survivalMeans(lane)
+	return oom > baseOom+BulkRankingOomGateSeconds || deaths > baseDeath
+}
+
+// Drops the live candidates that fail the survival gate, and removes them from the shown rows, which the rule ranks
+// from the candidates each round until the narrow step ends. It returns the lanes dropped.
+func (ranking *bulkRanking) gateSurvival(live []int32) []int32 {
+	var failed []int32
+	for _, lane := range live {
+		if lane > 0 && ranking.failsSurvivalGate(lane) {
+			failed = append(failed, lane)
+		}
+	}
+	for _, lane := range failed {
+		ranking.drop(lane)
+	}
+	ranking.survivalDrops += int32(len(failed))
+	ranking.topLanes = slices.DeleteFunc(ranking.topLanes, func(lane int32) bool { return slices.Contains(failed, lane) })
+	return failed
+}
+
+// Whether the batch's player is a healing spec. A healer's raid DPS is its damage alone, which a healing gear set barely
+// moves, so its batch ranks on raid HPS.
+func bulkSimRanksHealing(raid *proto.Raid) bool {
+	if raid == nil || len(raid.Parties) == 0 || len(raid.Parties[0].Players) == 0 {
+		return false
+	}
+	switch raid.Parties[0].Players[0].Spec.(type) {
+	case *proto.Player_HolyPaladin, *proto.Player_HealerPriest, *proto.Player_RestorationDruid, *proto.Player_RestorationShaman:
+		return true
+	}
+	return false
 }
 
 func (ranking *bulkRanking) Decide(_ int32, live []int32, blocks [][]float64) rounds.Decision {
@@ -166,6 +283,11 @@ func (ranking *bulkRanking) Decide(_ int32, live []int32, blocks [][]float64) ro
 	n := ranking.iterations
 
 	var leave, outside []int32
+	if ranking.healing && n >= BulkRankingMinCompareIterations {
+		gated := ranking.gateSurvival(live)
+		leave = append(leave, gated...)
+		live = slices.DeleteFunc(slices.Clone(live), func(lane int32) bool { return slices.Contains(gated, lane) })
+	}
 	candidates := slices.DeleteFunc(slices.Clone(live), func(lane int32) bool { return lane == 0 })
 	if !ranking.narrowDone {
 		ranking.rank(candidates)
@@ -318,12 +440,15 @@ func (ranking *bulkRanking) snapshotNarrow(n int32) {
 	if ranking.step != proto.BulkRankingStep_BulkRankingStepNarrow {
 		return
 	}
-	ranking.narrowSnapshot = narrowStepSnapshot{
+	snapshot := narrowStepSnapshot{
 		iterations:  n,
 		topResults:  int32(len(ranking.topLanes)),
 		baselineAvg: ranking.mean(0),
-		bestAvg:     ranking.mean(ranking.topLanes[0]),
 	}
+	if len(ranking.topLanes) > 0 { // The survival gate can leave no row.
+		snapshot.bestAvg = ranking.mean(ranking.topLanes[0])
+	}
+	ranking.narrowSnapshot = snapshot
 	ranking.narrowEndedAt = time.Now()
 }
 

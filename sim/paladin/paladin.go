@@ -12,6 +12,9 @@ import (
 var TalentTreeSizes = [3]int{17, 17, 17}
 
 type Paladin struct {
+	// Set by a spec before ApplyTalents: Divine Favor is then cast only by the APL.
+	divineFavorAutocastOff bool
+
 	core.Character
 
 	Talents *proto.PaladinTalents
@@ -23,6 +26,8 @@ type Paladin struct {
 
 	// The seal the paladin is under, and the ranks it has cast so far this iteration.
 	currentSeal *sealConfig
+
+	freeDeals []*pendingDeal // dealAfterBatch's records not queued.
 
 	// The judgement effects this paladin can put on enemies.
 	JudgementAuras []core.AuraArray
@@ -105,6 +110,11 @@ func (paladin *Paladin) Reset(_ *core.Simulation) {
 }
 
 func (paladin *Paladin) OnEncounterStart(_ *core.Simulation) {
+}
+
+// DisableDivineFavorAutocast makes the APL the only way Divine Favor is cast. Call it before ApplyTalents.
+func (paladin *Paladin) DisableDivineFavorAutocast() {
+	paladin.divineFavorAutocastOff = true
 }
 
 func NewPaladin(character *core.Character, talentsStr string, _ *proto.PaladinOptions) *Paladin {

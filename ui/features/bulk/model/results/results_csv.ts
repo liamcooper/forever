@@ -13,7 +13,7 @@ import { rotationLabel } from '../builds/rotations';
 import { settingsLabel } from '../builds/settings_entries';
 import { talentsLabel } from '../builds/talents';
 import { changedEnchantLabels } from './compare';
-import { formatBulkItemLabel } from './format';
+import { bulkMetricKey, formatBulkItemLabel } from './format';
 import { rowIterations } from './tie_chains';
 
 export const BULK_RESULTS_CSV_FILE_NAME = 'wowsims-batch-results.csv';
@@ -92,5 +92,8 @@ export const bulkResultsCsv = (entries: readonly BulkEncounterResults[]): string
 			];
 		});
 	});
-	return toCsv([[...COLUMNS, ...slots.flatMap(slotHeaders)], ...rows]);
+	// A healing batch's average is raid HPS, so its two metric columns say so.
+	const metric = bulkMetricKey(entries[0]?.results.healing);
+	const columns = COLUMNS.map(column => column.replace(/^dps/, metric));
+	return toCsv([[...columns, ...slots.flatMap(slotHeaders)], ...rows]);
 };

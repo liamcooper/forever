@@ -43,6 +43,10 @@ COPY package.json package-lock.json ./
 RUN npm ci
 
 # Build everything: proto -> wasm + client bundle -> embed -> static server.
+# vite.config.mts bakes ARMORY_API_URL into the client: the Armory importer is offered only when this is set.
+ARG ARMORY_API_URL=
+ENV ARMORY_API_URL=${ARMORY_API_URL}
+
 COPY . .
 RUN make wowsimforever
 

@@ -1,10 +1,11 @@
+import { UnitReference, UnitReference_Type } from '@generated/proto/common';
 import { HealingSimSettings, HealingSimSettings_Assignment as HealingAssignment } from '@generated/proto/ui';
 import type { Player } from '@sim/player/player';
 import type { Sim } from '@sim/sim';
 import { createSimStore, patchKeyed, PLAYER_FIELDS, seedKeyed, zeroVersions } from '@sim/state/sim_store';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { watchTargetDummies } from './target_dummies';
+import { applyTargetDummies, watchTargetDummies } from './target_dummies';
 
 // A real `Player` needs a registered spec, a `Database` and a `Sim`. What this test needs is a store
 // the subscription can select from.
@@ -12,6 +13,7 @@ const STORE_KEY = 0;
 
 let store: ReturnType<typeof createSimStore>;
 let dummies: number;
+let tanks: UnitReference[];
 let sim: Sim;
 
 const seedPlayerSlice = () => seedKeyed(store, 'players', STORE_KEY, { v: zeroVersions(PLAYER_FIELDS) } as never);
@@ -32,11 +34,14 @@ const makePlayer = (overrides: Partial<Record<string, unknown>> = {}) =>
 beforeEach(() => {
 	store = createSimStore();
 	dummies = 3;
+	tanks = [];
 	sim = {
 		store,
 		raid: {
 			getTargetDummies: () => dummies,
 			setTargetDummies: (value: number) => (dummies = value),
+			getTanks: () => tanks,
+			setTanks: (value: UnitReference[]) => (tanks = value),
 			getHealingSettings: () => store.getState().raid.healingSettings,
 		},
 	} as unknown as Sim;
@@ -54,6 +59,26 @@ describe('watchTargetDummies', () => {
 		store.setState(state => ({ raid: { ...state.raid, healingSettings: HealingSimSettings.create({ assignment, groupSize }) } }));
 		watchTargetDummies(makePlayer({ getPlayerSpec: () => ({ isHealingSpec: true }) }), sim);
 		expect(dummies).toBe(expected);
+	});
+
+	it('makes the first target dummy the tank of a healing setup with no tank', () => {
+		store.setState(state => ({
+			raid: { ...state.raid, healingSettings: HealingSimSettings.create({ assignment: HealingAssignment.RaidHealing, groupSize: 10 }) },
+		}));
+		watchTargetDummies(makePlayer({ getPlayerSpec: () => ({ isHealingSpec: true }) }), sim);
+		expect(tanks).toEqual([UnitReference.create({ type: UnitReference_Type.Player, index: 1 })]);
+	});
+
+	it('keeps a tank the healing setup already has', () => {
+		const existing = UnitReference.create({ type: UnitReference_Type.Player, index: 3 });
+		tanks = [existing];
+		watchTargetDummies(makePlayer({ getPlayerSpec: () => ({ isHealingSpec: true }) }), sim);
+		expect(tanks).toEqual([existing]);
+	});
+
+	it('leaves the tanks of a spec that is not a healer alone', () => {
+		watchTargetDummies(makePlayer(), sim);
+		expect(tanks).toEqual([]);
 	});
 
 	it('updates a healer count when an assignment is imported after initialization', () => {
@@ -95,5 +120,12 @@ describe('watchTargetDummies', () => {
 		watchTargetDummies(makePlayer({ canEnableTargetDummies: () => false }), sim);
 		changePlayer();
 		expect(dummies).toBe(3);
+	});
+});
+
+describe('applyTargetDummies', () => {
+	it('zeroes a count a load brings to a spec that cannot enable them at all', () => {
+		applyTargetDummies(makePlayer({ canEnableTargetDummies: () => false, shouldEnableTargetDummies: () => true }), sim);
+		expect(dummies).toBe(0);
 	});
 });

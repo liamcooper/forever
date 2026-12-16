@@ -480,10 +480,11 @@ func TestDemonForgedBreastplateDrainsTheAttacker(t *testing.T) {
 	row := spelldata.MustFind(16608)
 	leech := row.FirstAura(dbcenums.A_PERIODIC_LEECH)
 	ticks := rowTickCount(row, leech)
-	character.RemoveHealth(sim, 2*float64(ticks)*leech.Average())
 
+	// Each hit taken is 100 damage, so the wearer is topped up before each one to survive the wait for the drain.
 	hits := 0
 	for ; !drain.Dot(enemy).IsActive() && hits < 1000; hits++ {
+		character.SetCurrentHealthPercent(1)
 		takeHit(t, sim, character, meleeSwing(enemy))
 	}
 	if hits == 1000 {
@@ -494,6 +495,8 @@ func TestDemonForgedBreastplateDrainsTheAttacker(t *testing.T) {
 		t.Errorf("the drain ticks %d times every %v, want the row's %d every %v", dot.BaseTickCount, dot.BaseTickLength, ticks, leech.Period())
 	}
 
+	// The heal is capped to missing health, so the wearer is brought down by the drain's whole heal once the wait is over.
+	character.RemoveHealth(sim, 2*float64(ticks)*leech.Average())
 	health := character.CurrentHealth()
 	stepTo(t, sim, sim.CurrentTime+row.Duration()+time.Millisecond)
 	metrics := drain.SpellMetrics[enemy.UnitIndex]
@@ -828,9 +831,9 @@ func TestBulwarkOfLostSeasonsCastsItsSeasonsSpell(t *testing.T) {
 				continue
 			}
 			castIn[season] = id
-			if row := spelldata.MustFind(id); spell.SpellSchool != row.SpellSchool() || spell.DirectVariance != row.DamageEffect().DirectVariance() {
+			if row := spelldata.MustFind(id); spell.SpellSchool != row.SpellSchool() || spell.BonusVariance != row.DamageEffect().BonusVariance() {
 				t.Errorf("%v: %d deals school %v with variance %v, want its spell's %v and %v", season, id,
-					spell.SpellSchool, spell.DirectVariance, row.SpellSchool(), row.DamageEffect().DirectVariance())
+					spell.SpellSchool, spell.BonusVariance, row.SpellSchool(), row.DamageEffect().BonusVariance())
 			}
 		}
 		if castIn[season] == 0 {

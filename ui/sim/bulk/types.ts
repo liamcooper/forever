@@ -49,6 +49,10 @@ export interface BulkResults {
 	currentGear: Gear;
 	/** Frozen at run end: the tie brackets were built with it, so the per-row margins have to agree. */
 	iterations: number;
+	/** Whether the batch ranked a healing spec on raid HPS, so the rows' averages are HPS rather than DPS. Absent is DPS. */
+	healing?: boolean;
+	/** Healing candidates dropped by the survival gate (OOM > +10s or tank death > baseline). */
+	survivalDrops?: number;
 }
 
 export interface BulkTalentSetup {

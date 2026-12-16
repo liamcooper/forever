@@ -432,7 +432,7 @@ export const runBulkBatch = async (host: IndividualSimHost<any>) => {
 				isCurrent: encounterPlan.encounter.isCurrent,
 				duration: encounterPlan.encounter.encounter.duration,
 				durationVariation: encounterPlan.encounter.encounter.durationVariation,
-				results: rankEncounterResults(finished, baseGear, topResults),
+				results: rankEncounterResults(finished, baseGear, topResults, player.getPlayerSpec().isHealingSpec),
 			});
 		}
 	} catch (error) {

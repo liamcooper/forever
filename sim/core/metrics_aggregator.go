@@ -286,6 +286,7 @@ type SpellMetrics struct {
 	TotalHealing                float64 // Healing done by all casts of this spell.
 	TotalCritHealing            float64 // Healing done by all critical casts of this spell.
 	TotalShielding              float64 // Shielding done by all casts of this spell.
+	TotalOverhealing            float64 // Healing lost to overhealing by all casts of this spell.
 	TotalCastTime               time.Duration
 }
 
@@ -335,6 +336,7 @@ type TargetedActionMetrics struct {
 	Healing                float64
 	CritHealing            float64
 	Shielding              float64
+	Overheal               float64
 	CastTime               time.Duration
 }
 
@@ -384,6 +386,7 @@ func (tam *TargetedActionMetrics) ToProto() *proto.TargetedActionMetrics {
 		Healing:                tam.Healing,
 		CritHealing:            tam.CritHealing,
 		Shielding:              tam.Shielding,
+		Overheal:               tam.Overheal,
 		CastTimeMs:             float64(tam.CastTime) / float64(time.Millisecond), // Not cut to whole milliseconds, so results combine to what one sim of their iterations reports.
 	}
 }
@@ -437,7 +440,11 @@ func (resourceMetrics *ResourceMetrics) ActualGainForCurrentIteration() float64 
 }
 
 func (resourceMetrics *ResourceMetrics) AddEvent(gain float64, actualGain float64) {
-	resourceMetrics.Events++
+	resourceMetrics.addEvents(1, gain, actualGain)
+}
+
+func (resourceMetrics *ResourceMetrics) addEvents(events int32, gain float64, actualGain float64) {
+	resourceMetrics.Events += events
 	resourceMetrics.Gain += gain
 	resourceMetrics.ActualGain += actualGain
 }
@@ -475,13 +482,13 @@ func (unit *Unit) NewGenericMetric(actionID ActionID) *ResourceMetrics {
 	return unit.Metrics.NewResourceMetrics(actionID, proto.ResourceType_ResourceTypeGenericResource)
 }
 
-// Adds the results of a spell to the character metrics.
-func (unitMetrics *UnitMetrics) addSpellMetrics(spell *Spell, actionID ActionID, spellMetrics []SpellMetrics, ranges []*hitRanges) {
+// The entry a spell split's results add into, created with its ranges on first use. Nil when the unit has no targets.
+func (unitMetrics *UnitMetrics) spellActionMetrics(spell *Spell, actionID ActionID, spellMetrics []SpellMetrics, ranges []*hitRanges) *ActionMetrics {
 	actionMetrics, ok := unitMetrics.actions[actionID]
 
 	// no targets, nothing to add here
 	if len(spell.Unit.AttackTables) == 0 {
-		return
+		return nil
 	}
 
 	if !ok {
@@ -506,8 +513,17 @@ func (unitMetrics *UnitMetrics) addSpellMetrics(spell *Spell, actionID ActionID,
 	if len(ranges) > 0 && !slices.ContainsFunc(actionMetrics.rangeSources, func(s []*hitRanges) bool { return &s[0] == &ranges[0] }) {
 		actionMetrics.rangeSources = append(actionMetrics.rangeSources, ranges)
 	}
+	return actionMetrics
+}
 
-	for i, spellTargetMetrics := range spellMetrics {
+// Adds the results of a spell to the character metrics.
+func (unitMetrics *UnitMetrics) addSpellMetrics(spell *Spell, actionMetrics *ActionMetrics, spellMetrics []SpellMetrics) {
+	for i := range spellMetrics {
+		spellTargetMetrics := &spellMetrics[i]
+		// Adding an all-zero entry changes no total, as every total starts at +0.
+		if *spellTargetMetrics == (SpellMetrics{}) {
+			continue
+		}
 		tam := &actionMetrics.Targets[i]
 		if !spell.Flags.Matches(SpellFlagPassiveSpell) {
 			tam.Casts += spellTargetMetrics.Casts
@@ -553,6 +569,7 @@ func (unitMetrics *UnitMetrics) addSpellMetrics(spell *Spell, actionID ActionID,
 		tam.Healing += spellTargetMetrics.TotalHealing
 		tam.CritHealing += spellTargetMetrics.TotalCritHealing
 		tam.Shielding += spellTargetMetrics.TotalShielding
+		tam.Overheal += spellTargetMetrics.TotalOverhealing
 		if !spell.Flags.Matches(SpellFlagPassiveSpell) {
 			tam.CastTime += spellTargetMetrics.TotalCastTime
 		}

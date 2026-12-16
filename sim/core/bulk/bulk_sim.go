@@ -127,7 +127,7 @@ func runBulkRanking(request *proto.BulkSimRequest, candidates []BulkSimCandidate
 		return bulkSimLaneRequest(request, candidates[lane-1].Gear, seed)
 	}
 
-	ranking := newBulkRanking(int32(len(candidates)), topResults, request.BaseRequest.SimOptions)
+	ranking := newBulkRankingFor(request, int32(len(candidates)), topResults)
 	var onProgress func(rounds.Progress)
 	if progress != nil {
 		onProgress = func(p rounds.Progress) {
@@ -197,8 +197,9 @@ func (ranking *bulkRanking) result(baselineGear *proto.EquipmentSpec, candidates
 // met and the widest ± among them and the baseline. Their durations are the caller's.
 func bulkRankingResult(ranking *bulkRanking, baselineGear *proto.EquipmentSpec, candidates []BulkSimCandidate, seed int64, workers int) *proto.BulkSimResult {
 	result := &proto.BulkSimResult{
-		Baseline: &proto.BulkGearResult{CandidateIndex: -1, Gear: baselineGear, DpsMetrics: bulkSimDistributionMetrics(&ranking.lanes[0], seed)},
-		Timings:  &proto.BulkSimTimings{},
+		Baseline:      &proto.BulkGearResult{CandidateIndex: -1, Gear: baselineGear, DpsMetrics: bulkSimDistributionMetrics(&ranking.lanes[0], seed)},
+		Timings:       &proto.BulkSimTimings{},
+		SurvivalDrops: ranking.survivalDrops,
 	}
 	rows := ranking.results()
 	leader, tieGroup := int32(0), int32(0)

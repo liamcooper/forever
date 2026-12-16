@@ -259,6 +259,7 @@ func (rsrc *raidSimResultCombiner) addActionMetrics(unit *proto.UnitMetrics, add
 		baseTgt.Healing += addTgt.Healing
 		baseTgt.CritHealing += addTgt.CritHealing
 		baseTgt.Shielding += addTgt.Shielding
+		baseTgt.Overheal += addTgt.Overheal
 		baseTgt.CastTimeMs += addTgt.CastTimeMs
 		combineTargetHitRanges(baseTgt, addTgt)
 	}

@@ -233,6 +233,13 @@ describe('rankEncounterResults', () => {
 		expect(rows).toHaveLength(2);
 	});
 
+	it('carries whether the batch ranked a healing spec on HPS, and leaves it out for DPS', () => {
+		const requests = [referenceRequest(CURRENT_TALENT_SETUP, 1000, [[set2, 1100, {}]])];
+
+		expect(rankEncounterResults(requests, current, ALL).healing).toBe(false);
+		expect(rankEncounterResults(requests, current, ALL, true).healing).toBe(true);
+	});
+
 	it('takes the fewest iterations any of its requests reached', () => {
 		const requests = [referenceRequest(CURRENT_TALENT_SETUP, 1000, [], { iterations: 300 }), request(ARMS_SETUP, 1000, [], { iterations: 200 })];
 		expect(rankEncounterResults(requests, current, ALL).iterations).toBe(200);

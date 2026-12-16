@@ -24,7 +24,7 @@ import { settingsLabel } from '../../model/builds/settings_entries';
 import { talentsLabel } from '../../model/builds/talents';
 import { itemSlotUnchanged } from '../../model/gear/swappable_slots';
 import { changedEnchantLabels } from '../../model/results/compare';
-import { formatBulkDps } from '../../model/results/format';
+import { bulkMetricUnit, formatBulkDps } from '../../model/results/format';
 import { type BulkEquipped, bulkResultKey, equipBulkResult } from '../../model/results/results';
 import { rowIterations } from '../../model/results/tie_chains';
 import { BulkEnchantsDiffer } from '../BulkEnchantsDiffer';
@@ -33,6 +33,8 @@ import { BulkTalentsGrid, bulkTalentsText } from '../BulkTalentsGrid';
 
 export interface BulkResultRowViewProps {
 	showDamage: boolean;
+	/** The unit the average is in: the spec's damage or healing metric. */
+	metricUnit?: string;
 	avg: number;
 	/** The 95% confidence interval of this row's own mean. Zero leaves it out. */
 	plusMinus: number;
@@ -68,6 +70,7 @@ const NO_ENCHANTS: readonly string[] = [];
 // not reach.
 export const BulkResultRowView = ({
 	showDamage,
+	metricUnit = i18n.t('sidebar.results.metrics.dps.label'),
 	avg,
 	plusMinus,
 	isBase,
@@ -106,13 +109,13 @@ export const BulkResultRowView = ({
 						<div>
 							<ResultMetricValue
 								average={formatBulkDps(avg)}
-								unit={i18n.t('sidebar.results.metrics.dps.label')}
+								unit={metricUnit}
 								margin={plusMinus > 0 ? formatToNumber(plusMinus, { maximumFractionDigits: 0 }) : undefined}
 								marginTooltipId={marginTooltipId}
 							/>
 						</div>
 						{!isBase && !isReference && <ResultReferenceDiff diff={{ ...delta, significance }} tooltipId={deltaTooltipId} hideLabel />}
-						<Tooltip id={marginTooltipId} content={i18n.t('bulk_tab.results.margin_of_error')} />
+						<Tooltip id={marginTooltipId} content={i18n.t('bulk_tab.results.margin_of_error', { metric: metricUnit })} />
 						<Tooltip id={deltaTooltipId} />
 					</div>
 				)}
@@ -211,8 +214,12 @@ export interface BulkResultRowProps {
 
 export const BulkResultRow = ({ result, results, beforeGroup, onActivateTab }: BulkResultRowProps) => {
 	const host = useSimHost();
-	const { damage: showDamage } = useDisplayMetrics(host.sim);
+	const { damage, healing } = useDisplayMetrics(host.sim);
 	const { originalGearResults: baseResult, currentGear, iterations } = results;
+	// A batch ranks a healing spec on raid HPS and every other spec on raid DPS, so the row's average and unit follow the batch.
+	const ranksHealing = !!results.healing;
+	const showDamage = ranksHealing ? healing : damage;
+	const metricUnit = bulkMetricUnit(ranksHealing);
 
 	// Deliberately the UNPAIRED error: it describes this row's own mean. Tie grouping uses the much tighter paired error
 	// of the difference between rows.
@@ -240,6 +247,7 @@ export const BulkResultRow = ({ result, results, beforeGroup, onActivateTab }: B
 	return (
 		<BulkResultRowView
 			showDamage={showDamage}
+			metricUnit={metricUnit}
 			avg={result.dpsMetrics.avg}
 			plusMinus={plusMinusDps}
 			isBase={isBaseResult}

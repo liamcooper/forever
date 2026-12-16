@@ -17,6 +17,8 @@ export interface ResultMetrics {
 	dtps: string;
 	tmi: string;
 	hps: string;
+	totalHealing: string;
+	overheal: string;
 	tps: string;
 	apm: string;
 	tto: string;
@@ -36,6 +38,8 @@ export const resultMetricCategories: { [ResultMetrics: string]: keyof ResultMetr
 	cod: 'threat',
 	tto: 'healing',
 	hps: 'healing',
+	totalHealing: 'healing',
+	overheal: 'healing',
 };
 
 export const showsEpRatios = (metrics: { damage: boolean; threat: boolean; healing: boolean }): boolean =>

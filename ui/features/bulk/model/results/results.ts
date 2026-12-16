@@ -52,7 +52,7 @@ interface NamedRow {
 // carries the gear the setup holds, so it keys, compares and equips alike under every encounter whatever ring enchants
 // the request's professions sent. Any other request's baseline is a row only when a gear setup stands for it. The
 // ranking keeps the `topResults` best rows besides the current gear's, every row at 0.
-export const rankEncounterResults = (requests: readonly BulkFinishedRequest[], currentGear: Gear, topResults: number): BulkResults => {
+export const rankEncounterResults = (requests: readonly BulkFinishedRequest[], currentGear: Gear, topResults: number, healing = false): BulkResults => {
 	const currentKey = gearKey(currentGear);
 	const [first] = requests;
 	const current: BulkRankedResult | null = first.reference
@@ -89,12 +89,15 @@ export const rankEncounterResults = (requests: readonly BulkFinishedRequest[], c
 	const best = pool.sort((a, b) => b.dpsMetrics.avg - a.dpsMetrics.avg).slice(0, topResults || pool.length);
 	const ranked = current ? [...best, current].sort((a, b) => b.dpsMetrics.avg - a.dpsMetrics.avg) : best;
 	const iterations = Math.max(1, Math.min(...requests.map(({ result }) => result.iterations || BULK_RANKING_TOP_RESULT_ITERATIONS)));
+	const survivalDrops = requests.reduce((sum, { result }) => sum + (result.survivalDrops ?? 0), 0);
 	return {
 		chains: buildTieChains(ranked, current, iterations),
 		originalGearResults: current ?? ranked[0],
 		referenceIsCurrent: current !== null,
 		currentGear,
 		iterations,
+		healing,
+		survivalDrops: survivalDrops || undefined,
 	};
 };
 

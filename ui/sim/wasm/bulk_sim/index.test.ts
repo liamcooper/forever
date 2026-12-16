@@ -124,7 +124,8 @@ describe('runConcurrentBulkSim', () => {
 		]);
 		for (const { request } of decideCalls) {
 			for (const block of request.blocks) {
-				expect(block).toEqual({ lane: block.lane, values: valuesOf(block.lane, request.round, 100) });
+				// The mock result has no survival, so the block's survival reads as 0.
+				expect(block).toEqual({ lane: block.lane, values: valuesOf(block.lane, request.round, 100), secondsOomAvg: 0, tankChanceOfDeath: 0 });
 			}
 		}
 

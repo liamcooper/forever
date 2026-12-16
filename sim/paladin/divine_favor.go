@@ -32,8 +32,10 @@ func (paladin *Paladin) registerDivineFavor() {
 	config.RelatedSelfBuff = divineFavorAura
 	divineFavor := paladin.RegisterSpell(config)
 
+	// The Holy spec casts Divine Favor only from its APL; see DisableDivineFavorAutocast.
 	paladin.AddMajorCooldown(core.MajorCooldown{
-		Spell: divineFavor,
-		Type:  core.CooldownTypeDPS,
+		Spell:           divineFavor,
+		Type:            core.CooldownTypeDPS,
+		DisableAutocast: paladin.divineFavorAutocastOff,
 	})
 }

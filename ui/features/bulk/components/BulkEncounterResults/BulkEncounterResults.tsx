@@ -8,7 +8,7 @@ import type { ReactNode } from 'react';
 
 import { useBulkResults } from '../../hooks/useBulkResults';
 import { encounterLabel, formatEncounterDuration } from '../../model/builds/encounters';
-import { formatBulkDps } from '../../model/results/format';
+import { bulkMetricUnit, formatBulkDps } from '../../model/results/format';
 
 interface BulkEncounterResultRow {
 	label: string;
@@ -22,20 +22,29 @@ export interface BulkEncounterResultsViewProps {
 	rows: readonly BulkEncounterResultRow[];
 	/** False when the batch did not sim the current setup, so the caption names no gain. */
 	gains: boolean;
+	/** The batch's metric, named in the caption: DPS, or HPS for a healing batch. */
+	metricUnit?: string;
 	selected: number;
 	onSelect: (index: number) => void;
 	/** Rendered under the rows, such as the CSV export. */
 	footer?: ReactNode;
 }
 
-const t = (key: string) => i18n.t(`bulk_tab.results.${key}`);
+const t = (key: string, options: Record<string, unknown> = {}) => i18n.t(`bulk_tab.results.${key}`, options);
 
-export const BulkEncounterResultsView = ({ rows, gains, selected, onSelect, footer }: BulkEncounterResultsViewProps) => (
+export const BulkEncounterResultsView = ({
+	rows,
+	gains,
+	selected,
+	onSelect,
+	footer,
+	metricUnit = i18n.t('sidebar.results.metrics.dps.label'),
+}: BulkEncounterResultsViewProps) => (
 	<TabPanelColumns.Right testId="bulk-encounter-results">
 		<div className="sticky top-sim-header">
 			<Box padding="md" className="grid gap-2 bg-background">
 				<h6 className="mb-0">{t('encounters')}</h6>
-				<p className="mb-0 text-xs">{t(gains ? 'encounters_caption' : 'encounters_caption_best')}</p>
+				<p className="mb-0 text-xs">{t(gains ? 'encounters_caption' : 'encounters_caption_best', { metric: metricUnit })}</p>
 				<ToggleGroup
 					tone="neutral"
 					orientation="vertical"
@@ -96,6 +105,7 @@ export const BulkEncounterResults = ({ selected, onSelect, footer }: BulkEncount
 		<BulkEncounterResultsView
 			rows={results.map(resultRow)}
 			gains={results[0]?.results.referenceIsCurrent ?? true}
+			metricUnit={bulkMetricUnit(results[0]?.results.healing)}
 			selected={selected}
 			onSelect={onSelect}
 			footer={footer}
