@@ -169,7 +169,7 @@ binary_dist: $(OUT_DIR)/.dirstamp
 	rm -rf binary_dist
 	mkdir -p binary_dist
 	cp -r $(OUT_DIR) binary_dist/
-	rm -f binary_dist/forever/lib.wasm binary_dist/forever/lib.wasm.gz
+	rm -f binary_dist/forever/lib.wasm
 	rm -rf binary_dist/forever/assets/db_inputs
 	rm binary_dist/forever/assets/database/db.bin
 	rm binary_dist/forever/assets/database/leftover_db.bin
