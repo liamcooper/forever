@@ -84,6 +84,8 @@ export default defineSpec<Spec.SpecHolyPaladin>({
 			Presets.GEAR_DEFAULT,
 			Presets.GEAR_BIS_RAID_ALLIANCE,
 			Presets.GEAR_BIS_RAID_HORDE,
+			Presets.GEAR_BIS_RAID_HORDE_RUNNER_UP,
+			Presets.GEAR_BIS_PRERAID_HORDE,
 			Presets.GEAR_BIS_DUNGEON_ALLIANCE,
 			Presets.GEAR_BIS_DUNGEON_HORDE,
 		],

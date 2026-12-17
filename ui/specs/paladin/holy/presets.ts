@@ -7,8 +7,10 @@ import { SavedTalents } from '@generated/proto/ui';
 import HolyTestingBuildJson from './builds/holy_testing.build.json';
 import BisDungeonAllianceGear from './gear_sets/bis_dungeon_alliance.gear.json';
 import BisDungeonHordeGear from './gear_sets/bis_dungeon_horde.gear.json';
+import BisPreRaidHordeGear from './gear_sets/bis_preraid_horde.gear.json';
 import BisRaidAllianceGear from './gear_sets/bis_raid_alliance.gear.json';
 import BisRaidHordeGear from './gear_sets/bis_raid_horde.gear.json';
+import BisRaidHordeRunnerUpGear from './gear_sets/bis_raid_horde_runner_up.gear.json';
 import DefaultGear from './gear_sets/default.gear.json';
 
 // Level 60 blues from dungeons, quests, reputations and crafting: a placeholder until Phase 1
@@ -25,11 +27,23 @@ export const GEAR_BIS_RAID_ALLIANCE = PresetUtils.makePresetGear('BiS Raid (Alli
 	tooltip: 'Phase 1 best in slot for raiding, found by sim search on the raid encounter.',
 });
 
-// The raid set for the Horde. Lamellar shoulders and gauntlets (Champion's Aegis) take the Luminous pieces, and Mindtap
-// Talisman takes Sanctified Orb.
+// Phase 1 best in slot for raiding for the Horde, found by coordinate-descent sim search on the 3:00 raid encounter
+// (PvP capped at Rank 9).
 export const GEAR_BIS_RAID_HORDE = PresetUtils.makePresetGear('BiS Raid (Horde)', BisRaidHordeGear, {
 	faction: Faction.Horde,
-	tooltip: 'Phase 1 best in slot for raiding for the Horde. The Alliance set with its Alliance-only items swapped for their Horde equivalents.',
+	tooltip: 'Phase 1 best in slot for raiding for the Horde, found by sim search on the 3:00 raid encounter.',
+});
+
+// Runner-up Phase 1 raid set for the Horde (second-best item per slot from the raid BiS search).
+export const GEAR_BIS_RAID_HORDE_RUNNER_UP = PresetUtils.makePresetGear('BiS Raid Runner-up (Horde)', BisRaidHordeRunnerUpGear, {
+	faction: Faction.Horde,
+	tooltip: 'Runner-up Phase 1 raid set for the Horde (second-best item per slot from the 3:00 raid BiS search).',
+});
+
+// Phase 1 pre-raid best in slot for the Horde (zero raid drops: dungeons, crafted BoEs, rep, quests, PvP <= Rank 9).
+export const GEAR_BIS_PRERAID_HORDE = PresetUtils.makePresetGear('BiS Pre-Raid (Horde)', BisPreRaidHordeGear, {
+	faction: Faction.Horde,
+	tooltip: 'Phase 1 pre-raid best in slot for the Horde with zero raid drops (dungeons, crafted BoEs, rep, quests, PvP <= Rank 9).',
 });
 
 // Phase 1 best in slot for dungeons, found by sim search on a 5-man, 120 second encounter.
