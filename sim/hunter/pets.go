@@ -85,6 +85,11 @@ func (hunter *Hunter) NewHunterPet() *HunterPet {
 		StatInheritance: func(ownerStats stats.Stats) stats.Stats {
 			return hp.keepSummonStats(inherit(ownerStats))
 		},
+		// TODO: This follows the owner while the pet is out, where its plain attack power is kept from the summon
+		// (EV-0072). No count tells which of the two the game does.
+		VersusInheritance: func(versus stats.Stats) stats.Stats {
+			return stats.Stats{stats.AttackPower: inheritedAttackPower(versus)}
+		},
 		EnabledOnStart: true,
 		// Rapid Fire's melee haste reaches the pet this way, and the owner's ranged haste does not reach its swing (EV-0302).
 		HasDynamicMeleeSpeedInheritance: true,
@@ -137,7 +142,7 @@ func (hunter *Hunter) makeStatInheritance() core.PetStatInheritance {
 		return stats.Stats{
 			stats.Health:              ownerStats[stats.Stamina] * 2,
 			stats.Armor:               ownerStats[stats.Armor] * 0.3,
-			stats.AttackPower:         max(ownerStats[stats.AttackPower], ownerStats[stats.RangedAttackPower]) * 0.1,
+			stats.AttackPower:         inheritedAttackPower(ownerStats),
 			stats.PhysicalCritPercent: hunter.inheritedCrit(ownerStats),
 			// https://github.com/ClassicWoWCommunity/forever-bugs/issues/394#issuecomment-6302980919
 			// TODO: Not yet read on a pet sheet in game.
@@ -146,8 +151,16 @@ func (hunter *Hunter) makeStatInheritance() core.PetStatInheritance {
 			// 415429 effect 17 (A_MOD_COMBAT_RESULT_CHANCE2, misc 4) states expertise without an amount;
 			// the pet takes the owner's in full (EV-0074).
 			stats.ExpertisePercent: ownerStats[stats.ExpertisePercent],
+			// The swing takes the haste rating whole (EV-0302).
+			stats.HasteRating: ownerStats[stats.HasteRating],
 		}
 	}
+}
+
+// A tenth of the owner's higher attack power, and of its attack power against a mob type (EV-0336).
+// TODO: The count leans to a little under a tenth against a mob type.
+func inheritedAttackPower(ownerStats stats.Stats) float64 {
+	return max(ownerStats[stats.AttackPower], ownerStats[stats.RangedAttackPower]) * 0.1
 }
 
 // The higher of the melee and ranged crit the in-game character sheet shows, at least 0.

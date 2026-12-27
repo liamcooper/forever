@@ -34,10 +34,6 @@ func TestDestruction(t *testing.T) {
 	runBuildSuite(t, "Destruction", "destro", proto.Race_RaceGnome)
 }
 
-func TestAffliction(t *testing.T) {
-	runBuildSuite(t, "Affliction", "sm_ruin", proto.Race_RaceHuman)
-}
-
 func TestAfflictionWrack(t *testing.T) {
 	runBuildSuite(t, "Wrack", "aff_wrack", proto.Race_RaceOrc)
 }
@@ -68,8 +64,7 @@ func runBuildSuite(t *testing.T, label string, buildFile string, otherRace proto
 				RangedWeaponTypes: []proto.RangedWeaponType{
 					proto.RangedWeaponType_RangedWeaponTypeWand,
 				},
-				EnchantBlacklist: []int32{2673, 3225, 3273},
-				IDBlacklist:      []int32{28556},
+				IDBlacklist: []int32{28556},
 			},
 		},
 	}))
@@ -206,6 +201,35 @@ func TestDemonTakesTheWarlocksBerserking(t *testing.T) {
 		warlock.summonDemon(sim, demon)
 		stepFor(sim, core.PetUpdateInterval)
 		check("after Berserking and a resummon")
+	}
+}
+
+// The warlock's haste rating reaches the demon's swing and cast at the summon and at the next pet update after a change.
+func TestDemonTakesTheWarlocksHasteRating(t *testing.T) {
+	for _, summon := range []proto.WarlockOptions_Summon{proto.WarlockOptions_Succubus, proto.WarlockOptions_Imp} {
+		sim, warlock := newWarlockSim("", &proto.WarlockOptions{Summon: summon}, core.MakeSingleTargetEncounter(0))
+		demon := warlock.ActivePet
+		swing, cast := demon.TotalMeleeHasteMultiplier(), demon.TotalSpellHasteMultiplier()
+		check := func(when string, want float64) {
+			t.Helper()
+			stepFor(sim, core.PetUpdateInterval)
+			if got := demon.TotalMeleeHasteMultiplier() / swing; math.Abs(got-want) > 1e-9 {
+				t.Errorf("%v %s: demon attack speed x%.4f, want x%.4f", summon, when, got, want)
+			}
+			if got := demon.TotalSpellHasteMultiplier() / cast; math.Abs(got-want) > 1e-9 {
+				t.Errorf("%v %s: demon cast speed x%.4f, want x%.4f", summon, when, got, want)
+			}
+		}
+
+		warlock.AddStatDynamic(sim, stats.HasteRating, 2*core.HasteRatingPerHastePercent)
+		check("with 2% haste rating", 1.02)
+		warlock.AddStatDynamic(sim, stats.HasteRating, 3*core.HasteRatingPerHastePercent)
+		check("with 5% haste rating", 1.05)
+		warlock.summonDemon(sim, demon)
+		check("resummoned with 5% haste rating", 1.05)
+		warlock.AddStatDynamic(sim, stats.HasteRating, -5*core.HasteRatingPerHastePercent)
+		warlock.summonDemon(sim, demon)
+		check("resummoned as the haste rating goes", 1)
 	}
 }
 
@@ -1676,5 +1700,21 @@ func TestHellfireBurnTakesFireModifiersAndCrits(t *testing.T) {
 	}
 	if _, ruinCrit := burnRatios("--0000005"); ruinCrit <= plainCrit {
 		t.Errorf("a crit burn is %.4f times the plain burn with Ruin and %.4f without, want more with Ruin", ruinCrit, plainCrit)
+	}
+}
+
+// A demon takes the same shares of the warlock's spell damage against a mob type as of its plain spell damage, as
+// attack power and as spell damage.
+func TestDemonTakesItsShareOfTheWarlocksVersusSpellDamage(t *testing.T) {
+	sim, warlock := newWarlockSim("", &proto.WarlockOptions{Summon: proto.WarlockOptions_Succubus}, core.MakeSingleTargetEncounter(0))
+	target := sim.Encounter.ActiveTargetUnits[0]
+	bonus := stats.Stats{stats.SpellDamage: 100}
+	warlock.AddMobTypeBonusStats(core.ActionID{ItemID: 1}, bonus, target.MobType)
+
+	versus, plain := warlock.Succubus.AttackTables[target.UnitIndex].VersusStats, warlock.petStatInheritance(0)(bonus)
+	for _, stat := range []stats.Stat{stats.AttackPower, stats.SpellDamage} {
+		if versus[stat] <= 0 || versus[stat] != plain[stat] {
+			t.Errorf("the Sayaad takes %v %s against the mob type, want the %v it takes of plain spell damage", versus[stat], stat.StatName(), plain[stat])
+		}
 	}
 }

@@ -834,7 +834,6 @@ func mageSuite(talents string, apl string) core.CharacterSuiteConfig {
 			RangedWeaponTypes: []proto.RangedWeaponType{
 				proto.RangedWeaponType_RangedWeaponTypeWand,
 			},
-			EnchantBlacklist: []int32{2673, 3225, 3273},
 		},
 	}
 }
@@ -852,9 +851,10 @@ var DefaultConsumables = &proto.ConsumesSpec{
 		250348, // Elixir of the Whale
 		250341, // Greater Mageblood Elixir
 	},
-	MhImbueId:       20750,  // Wizard Oil
-	MhWeaponImbueId: 277502, // Scroll of Imbue Precision
-	ResourcePotId:   13444,  // Major Mana Potion
+	MhImbueId:       20750,           // Wizard Oil
+	MhWeaponImbueId: 277502,          // Scroll of Imbue Precision
+	ResourcePotId:   13444,           // Major Mana Potion
+	ExtraIds:        []int32{277493}, // Scroll of Cat Familiar
 }
 
 // A Counterspell that lands deals its outcome, so a listener for landed harmful spells hears it:
@@ -1065,5 +1065,24 @@ func TestCombustionCountsEachFlamestrikeTickHit(t *testing.T) {
 	}
 	if charges.GetStacks() != int32(3-crits) {
 		t.Errorf("a tick that crit %d enemies left %d of Combustion's charges, want %d", crits, charges.GetStacks(), 3-crits)
+	}
+}
+
+// A Goblin Sapper Charge deals Fire damage to its caster, which can crit. Only the crit on an enemy ignites.
+func TestIgniteLeavesTheMagesOwnHitAlone(t *testing.T) {
+	sim, mage := newMageSim(FireTalents)
+	mage.AddStatsDynamic(sim, stats.Stats{stats.SpellCritPercent: 100})
+	fireBlast := mage.GetSpell(core.ActionID{SpellID: spellData.FireBlast.Highest().ID})
+	burn := mage.Ignite.Dot(mage.CurrentTarget)
+
+	if result := fireBlast.CalcAndDealDamage(sim, &mage.Unit, 100, fireBlast.OutcomeMagicCrit); !result.DidCrit() {
+		t.Fatal("the hit on the mage did not crit")
+	}
+	if burn.IsActive() {
+		t.Error("a crit on the mage ignited the enemy")
+	}
+	fireBlast.CalcAndDealDamage(sim, mage.CurrentTarget, 100, fireBlast.OutcomeMagicCrit)
+	if !burn.IsActive() {
+		t.Error("a crit on the enemy did not ignite it")
 	}
 }

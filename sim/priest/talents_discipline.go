@@ -170,7 +170,7 @@ func (priest *Priest) applyInnerFocus() {
 	spelldata.ParseEffects(&priest.Character, priest.InnerFocusAura, innerFocusRank)
 	spelldata.AttachChargeSpender(&priest.Character, priest.InnerFocusAura, innerFocusRank, "Inner Focus - Spend")
 
-	config := spelldata.SpellConfig(&priest.Unit, innerFocusRank, spelldata.Flags(core.SpellFlagAPL|core.SpellFlagNoOnCastComplete))
+	config := spelldata.SpellConfig(&priest.Unit, innerFocusRank, spelldata.Flags(core.SpellFlagAPL))
 	config.Cast.DefaultCast.NonEmpty = true
 	config.RelatedSelfBuff = priest.InnerFocusAura
 	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, _ *core.Spell) {
@@ -294,14 +294,14 @@ func (priest *Priest) applyDivineAegis() {
 			} else {
 				shield.Activate(sim)
 			}
-			previousStrength := shield.ShieldStrength
-			shield.ShieldStrength = min(previousStrength+pendingStrength, maxShield)
-			gained := shield.ShieldStrength - previousStrength
+			shield.ShieldStrength = min(shield.ShieldStrength+pendingStrength, maxShield)
 			shield.SetStacks(sim, max(1, int32(shield.ShieldStrength)))
-			spell.RecordShielding(target, gained)
+			// A crit counts the shield it would put up alone, not what it adds to the one up (RecordShielding).
+			counted := min(pendingStrength, maxShield)
+			spell.RecordShielding(target, counted)
 			spell.SpellMetrics[target.UnitIndex].Hits++
-			if gained > 0 {
-				sourceSpell.RecordCustomMetric(target, "divine_aegis", gained)
+			if counted > 0 {
+				sourceSpell.RecordCustomMetric(target, "divine_aegis", counted)
 			}
 		}
 		return config

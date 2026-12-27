@@ -1,3 +1,5 @@
+import { formatEncounterDuration } from '@features/encounter/model/encounter_list';
+import { PrecisionMetric } from '@generated/proto/api';
 import i18n from '@i18n/config';
 import type { BulkEncounterResults as BulkEncounterResultsEntry } from '@sim/bulk/types';
 import { formatDeltaText } from '@sim/utils/format';
@@ -7,14 +9,15 @@ import { ToggleGroup } from '@ui-kit/ToggleGroup';
 import type { ReactNode } from 'react';
 
 import { useBulkResults } from '../../hooks/useBulkResults';
-import { encounterLabel, formatEncounterDuration } from '../../model/builds/encounters';
-import { bulkMetricUnit, formatBulkDps } from '../../model/results/format';
+import { encounterLabel } from '../../model/builds/encounters';
+import { formatBulkDps } from '../../model/results/format';
+import { metricLabel } from '../../model/run/metric';
 
 interface BulkEncounterResultRow {
 	label: string;
 	durationLabel: string;
 	bestDps: string;
-	/** The best set's gain over the current gear, signed, with its percentage, or null when the best set is the current gear or was not compared with it. */
+	/** The best set's difference from the current gear, signed, with its percentage, or null when the best set is the current gear or was not compared with it. */
 	gain: string | null;
 }
 
@@ -22,8 +25,8 @@ export interface BulkEncounterResultsViewProps {
 	rows: readonly BulkEncounterResultRow[];
 	/** False when the batch did not sim the current setup, so the caption names no gain. */
 	gains: boolean;
-	/** The batch's metric, named in the caption: DPS, or HPS for a healing batch. */
-	metricUnit?: string;
+	/** The label of the metric the batch ranked on, which the caption names: "DPS". */
+	metric: string;
 	selected: number;
 	onSelect: (index: number) => void;
 	/** Rendered under the rows, such as the CSV export. */
@@ -32,19 +35,12 @@ export interface BulkEncounterResultsViewProps {
 
 const t = (key: string, options: Record<string, unknown> = {}) => i18n.t(`bulk_tab.results.${key}`, options);
 
-export const BulkEncounterResultsView = ({
-	rows,
-	gains,
-	selected,
-	onSelect,
-	footer,
-	metricUnit = i18n.t('sidebar.results.metrics.dps.label'),
-}: BulkEncounterResultsViewProps) => (
+export const BulkEncounterResultsView = ({ rows, gains, metric, selected, onSelect, footer }: BulkEncounterResultsViewProps) => (
 	<TabPanelColumns.Right testId="bulk-encounter-results">
 		<div className="sticky top-sim-header">
 			<Box padding="md" className="grid gap-2 bg-background">
 				<h6 className="mb-0">{t('encounters')}</h6>
-				<p className="mb-0 text-xs">{t(gains ? 'encounters_caption' : 'encounters_caption_best', { metric: metricUnit })}</p>
+				<p className="mb-0 text-xs">{t(gains ? 'encounters_caption' : 'encounters_caption_best', { metric })}</p>
 				<ToggleGroup
 					tone="neutral"
 					orientation="vertical"
@@ -85,7 +81,7 @@ const resultRow = (entry: BulkEncounterResultsEntry): BulkEncounterResultRow => 
 	const { chains, originalGearResults, referenceIsCurrent } = entry.results;
 	const best = chains[0]?.[0] ?? originalGearResults;
 	const gain = best.dpsMetrics.avg - originalGearResults.dpsMetrics.avg;
-	// Formatted as the result rows format a set's DPS and its gain, without the significance colour.
+	// Formatted as the result rows format a set's value and its difference, without the significance colour.
 	return {
 		label: encounterLabel(entry),
 		durationLabel: formatEncounterDuration(entry),
@@ -105,7 +101,7 @@ export const BulkEncounterResults = ({ selected, onSelect, footer }: BulkEncount
 		<BulkEncounterResultsView
 			rows={results.map(resultRow)}
 			gains={results[0]?.results.referenceIsCurrent ?? true}
-			metricUnit={bulkMetricUnit(results[0]?.results.healing)}
+			metric={metricLabel(results[0]?.results.metric ?? PrecisionMetric.PrecisionMetricDps)}
 			selected={selected}
 			onSelect={onSelect}
 			footer={footer}

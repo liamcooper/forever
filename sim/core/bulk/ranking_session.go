@@ -51,7 +51,7 @@ func BulkRankingOpen(request *proto.BulkRankingOpenRequest) (result *proto.BulkR
 	candidates := bulkSimCandidates(bulkRequest)
 	topResults := bulkSimTopResults(bulkRequest, len(candidates))
 	session := &bulkRankingSession{
-		ranking:      newBulkRankingFor(bulkRequest, int32(len(candidates)), topResults),
+		ranking:      newRequestRanking(bulkRequest, len(candidates), topResults),
 		baselineGear: GetBulkSimBaselineGear(bulkRequest),
 		candidates:   candidates,
 		seed:         seed,
@@ -67,10 +67,9 @@ func BulkRankingOpen(request *proto.BulkRankingOpenRequest) (result *proto.BulkR
 	return &proto.BulkRankingOpenResult{
 		Lanes:               int32(len(candidates) + 1),
 		MaxIterations:       session.ranking.maxIterations,
-		ProjectedIterations: estimateBulkSimIterations(len(candidates), topResults),
+		ProjectedIterations: session.ranking.estimatedIterations(),
 		Step:                session.ranking.step,
 		TargetErrorPct:      session.ranking.finish.targetErrorPct,
-		Healing:             session.ranking.healing,
 	}
 }
 
@@ -131,9 +130,6 @@ func BulkRankingDecide(request *proto.BulkRankingDecideRequest) (result *proto.B
 		}
 	}
 
-	for _, block := range request.Blocks {
-		ranking.recordSurvival(block.Lane, len(block.Values), block.SecondsOomAvg, block.TankChanceOfDeath)
-	}
 	decision := ranking.Decide(request.Round, live, values)
 	session.round++
 	decideResult := &proto.BulkRankingDecideResult{
