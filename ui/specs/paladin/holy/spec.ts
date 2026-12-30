@@ -76,7 +76,7 @@ export default defineSpec<Spec.SpecHolyPaladin>({
 		// Preset rotations that the user can quickly select.
 		rotations: [Presets.ROTATION_HOLY_DEFAULT],
 		// Preset gear configurations that the user can quickly select.
-		gear: [Presets.GEAR_DEFAULT, Presets.GEAR_BIS_ULTIMATE, Presets.GEAR_BIS_RUNNER_UP, Presets.GEAR_BIS_PRERAID],
+		gear: [Presets.GEAR_DEFAULT, Presets.GEAR_BIS_ULTIMATE, Presets.GEAR_BIS_RUNNER_UP, Presets.GEAR_BIS_PRERAID, Presets.GEAR_BIS_PRERAID_R14],
 		// Preset builds that the user can quickly select.
 		builds: [Presets.HolyTestingBuild],
 		// Preset encounters: the scenarios the bulk tab ranks gear for alongside the current encounter.

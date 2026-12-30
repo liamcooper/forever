@@ -6,6 +6,7 @@ import { SavedTalents } from '@generated/proto/ui';
 
 import HolyTestingBuildJson from './builds/holy_testing.build.json';
 import BisPreRaidHordeGear from './gear_sets/bis_preraid_horde.gear.json';
+import BisPreRaidR14HordeGear from './gear_sets/bis_preraid_r14_horde.gear.json';
 import BisRunnerUpHordeGear from './gear_sets/bis_runner_up_horde.gear.json';
 import BisUltimateHordeGear from './gear_sets/bis_ultimate_horde.gear.json';
 import DefaultGear from './gear_sets/default.gear.json';
@@ -17,8 +18,8 @@ export const GEAR_DEFAULT = PresetUtils.makePresetGear('Default', DefaultGear, {
 	tooltip: 'Level 60 blues from dungeons, quests, reputations and crafting. A placeholder until the Phase 1 gear is known.',
 });
 
-// The three Phase 1 Horde lists. Each one is a whole set found by sim search on the 3:00 raid encounter, over every
-// Phase 1 item a Horde paladin can wear, PvP rank gear capped at Rank 9.
+// The Phase 1 Horde lists. Each one is a whole set found by sim search on the 3:00 raid encounter, over every Phase 1
+// item a Horde paladin can wear. PvP rank gear is capped at Rank 9, except in the Rank 14 list.
 export const GEAR_BIS_ULTIMATE = PresetUtils.makePresetGear('Ultimate BiS', BisUltimateHordeGear, {
 	faction: Faction.Horde,
 	tooltip: 'Phase 1 best in slot from every source, raid drops included. Found by sim search on the 3:00 raid encounter.',
@@ -37,6 +38,12 @@ export const GEAR_BIS_PRERAID = PresetUtils.makePresetGear('Pre-raid BiS', BisPr
 	faction: Faction.Horde,
 	tooltip:
 		'Phase 1 best in slot without bind on pickup raid loot or the reputation ring. Includes bind on equip raid drops and items crafted from raid recipes.',
+});
+
+// The Pre-raid rules with the Rank 9 cap lifted.
+export const GEAR_BIS_PRERAID_R14 = PresetUtils.makePresetGear('Pre-raid BiS (Rank 14)', BisPreRaidR14HordeGear, {
+	faction: Faction.Horde,
+	tooltip: 'The Pre-raid BiS rules with PvP rank gear up to Rank 14 allowed. Found by sim search on the 3:00 raid encounter.',
 });
 
 export const DefaultOptions = HolyPaladinOptions.create({

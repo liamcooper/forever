@@ -10,7 +10,7 @@ import (
 	"github.com/wowsims/forever/sim/core/stats"
 )
 
-// The six slots of a Justice set.
+// The six slots of a Justice set, and of a PvP set.
 var justiceSetSlots = []proto.ItemSlot{
 	proto.ItemSlot_ItemSlotHead,
 	proto.ItemSlot_ItemSlotShoulder,
@@ -158,4 +158,78 @@ var ItemSetBattlegearOfEternalJustice = core.NewItemSet(core.ItemSet{
 			setBonusAura.ExposeToAPL(row.ID)
 		},
 	},
+})
+
+// The PvP sets' spells.
+var (
+	pvpHealing         = spelldata.MustFind(467550) // +44 healing, +15 spell damage
+	pvpSpellDamage     = spelldata.MustFind(14047)  // +23 spell damage and healing
+	pvpHammerOfJustice = spelldata.MustFind(23302)  // Hammer of Justice's cooldown -10 sec
+	pvpStamina         = spelldata.MustFind(14467)  // +20 Stamina
+)
+
+// The PvP sets share their Hammer of Justice and Stamina spells. The Aegis sets add healing and the Vindication
+// sets spell damage. The rare sets grant that at 2 pieces, the epic ones at 6.
+func pvpSetBonuses(power *spelldata.Spell, powerAt, hammerAt, staminaAt int32) map[int32]core.ApplySetBonus {
+	return map[int32]core.ApplySetBonus{
+		powerAt:   shared.ParsedSetBonus(power),
+		hammerAt:  shared.ParsedSetBonus(pvpHammerOfJustice),
+		staminaAt: shared.ParsedSetBonus(pvpStamina),
+	}
+}
+
+var ItemSetLieutenantCommandersAegis = core.NewItemSet(core.ItemSet{
+	ID:      401,
+	Name:    "Lieutenant Commander's Aegis",
+	Slots:   justiceSetSlots,
+	Bonuses: pvpSetBonuses(pvpHealing, 2, 4, 6),
+})
+
+var ItemSetChampionsAegis = core.NewItemSet(core.ItemSet{
+	ID:      2082,
+	Name:    "Champion's Aegis",
+	Slots:   justiceSetSlots,
+	Bonuses: pvpSetBonuses(pvpHealing, 2, 4, 6),
+})
+
+var ItemSetFieldMarshalsAegis = core.NewItemSet(core.ItemSet{
+	ID:      402,
+	Name:    "Field Marshal's Aegis",
+	Slots:   justiceSetSlots,
+	Bonuses: pvpSetBonuses(pvpHealing, 6, 3, 2),
+})
+
+var ItemSetWarlordsAegis = core.NewItemSet(core.ItemSet{
+	ID:      2083,
+	Name:    "Warlord's Aegis",
+	Slots:   justiceSetSlots,
+	Bonuses: pvpSetBonuses(pvpHealing, 6, 3, 2),
+})
+
+var ItemSetLieutenantCommandersVindication = core.NewItemSet(core.ItemSet{
+	ID:      2086,
+	Name:    "Lieutenant Commander's Vindication",
+	Slots:   justiceSetSlots,
+	Bonuses: pvpSetBonuses(pvpSpellDamage, 2, 4, 6),
+})
+
+var ItemSetChampionsVindication = core.NewItemSet(core.ItemSet{
+	ID:      2084,
+	Name:    "Champion's Vindication",
+	Slots:   justiceSetSlots,
+	Bonuses: pvpSetBonuses(pvpSpellDamage, 2, 4, 6),
+})
+
+var ItemSetFieldMarshalsVindication = core.NewItemSet(core.ItemSet{
+	ID:      2087,
+	Name:    "Field Marshal's Vindication",
+	Slots:   justiceSetSlots,
+	Bonuses: pvpSetBonuses(pvpSpellDamage, 6, 3, 2),
+})
+
+var ItemSetWarlordsVindication = core.NewItemSet(core.ItemSet{
+	ID:      2085,
+	Name:    "Warlord's Vindication",
+	Slots:   justiceSetSlots,
+	Bonuses: pvpSetBonuses(pvpSpellDamage, 6, 3, 2),
 })
