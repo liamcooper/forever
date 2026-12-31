@@ -8,7 +8,9 @@ import HolyTestingBuildJson from './builds/holy_testing.build.json';
 import BisPreRaidHordeGear from './gear_sets/bis_preraid_horde.gear.json';
 import BisPreRaidR14HordeGear from './gear_sets/bis_preraid_r14_horde.gear.json';
 import BisRunnerUpHordeGear from './gear_sets/bis_runner_up_horde.gear.json';
+import BisRunnerUpPlateHordeGear from './gear_sets/bis_runner_up_plate_horde.gear.json';
 import BisUltimateHordeGear from './gear_sets/bis_ultimate_horde.gear.json';
+import BisUltimatePlateHordeGear from './gear_sets/bis_ultimate_plate_horde.gear.json';
 import DefaultGear from './gear_sets/default.gear.json';
 
 // Level 60 blues from dungeons, quests, reputations and crafting: a placeholder until Phase 1
@@ -25,11 +27,22 @@ export const GEAR_BIS_ULTIMATE = PresetUtils.makePresetGear('Ultimate BiS', BisU
 	tooltip: 'Phase 1 best in slot from every source, raid drops included. Found by sim search on the 3:00 raid encounter.',
 });
 
+export const GEAR_BIS_ULTIMATE_PLATE = PresetUtils.makePresetGear('Ultimate BiS (Plate)', BisUltimatePlateHordeGear, {
+	faction: Faction.Horde,
+	tooltip: 'Phase 1 best in slot restricted to plate armor in all armor slots, raid drops included. Found by sim search on the 3:00 raid encounter.',
+});
+
 // The best set without any Ultimate item or the Warden's Signet of Resolve. It keeps Mindtap Talisman and Second Wind,
 // dungeon trinkets that are each worth over 20 HPS more than the next one.
 export const GEAR_BIS_RUNNER_UP = PresetUtils.makePresetGear('Runner-up BiS', BisRunnerUpHordeGear, {
 	faction: Faction.Horde,
 	tooltip: 'The next best Phase 1 set, sharing only its two dungeon trinkets with Ultimate BiS. Found by sim search on the 3:00 raid encounter.',
+});
+
+export const GEAR_BIS_RUNNER_UP_PLATE = PresetUtils.makePresetGear('Runner-up BiS (Plate)', BisRunnerUpPlateHordeGear, {
+	faction: Faction.Horde,
+	tooltip:
+		'The next best plate-only Phase 1 set, sharing only its two dungeon trinkets with Ultimate BiS (Plate). Found by sim search on the 3:00 raid encounter.',
 });
 
 // No bind on pickup raid loot and no Warden's Signet of Resolve. Bind on equip raid drops and items crafted from raid
